@@ -439,6 +439,9 @@
   .scope-opt small{ font-size:12px; font-weight:500; color:var(--ink-dim); }
   .scope-opt:hover, .scope-opt:focus-visible{ background:var(--accent); } .scope-opt:hover b, .scope-opt:focus-visible b, .scope-opt:hover small, .scope-opt:focus-visible small{ color:var(--accent-ink); }
   .scope-back{ align-self:flex-start; }
+  .scope-opt.danger{ border-color:var(--danger); } .scope-opt.danger:hover, .scope-opt.danger:focus-visible{ background:var(--danger); }
+  .scope-opt:disabled{ opacity:.5; cursor:not-allowed; } .scope-opt:disabled:hover{ background:var(--surface); } .scope-opt:disabled:hover b, .scope-opt:disabled:hover small{ color:inherit; }
+  #scopeOverlay .modal-body{ gap:12px; }
   @keyframes scopePop{ from{ transform:scale(.97); opacity:.4; } to{ transform:none; opacity:1; } }
   @media (max-width:700px){ .scope-opts{ flex-direction:column; } }
   .swatch-row{ display:flex; gap:8px; flex-wrap:wrap; }
@@ -1021,6 +1024,20 @@
       <div id="te-err" class="err" style="color:var(--danger); font-size:12.5px;"></div>
     </div>
     <div class="modal-foot"><span></span><button class="btn btn-primary" id="teamEditSave">Uložiť</button></div>
+  </div>
+</div>
+
+<!-- "Just this / this and all future" question for Zrušiť and Natrvalo vymazať -->
+<div class="modal-overlay" id="scopeOverlay" hidden style="z-index:60;">
+  <div class="modal" style="width:420px;">
+    <div class="modal-body">
+      <div class="scope-q" id="scopeDlgQ"></div>
+      <div class="scope-opts" style="flex-direction:column;">
+        <button class="btn scope-opt" id="scopeDlgOne" type="button"><b></b><small></small></button>
+        <button class="btn scope-opt" id="scopeDlgAll" type="button"><b></b><small></small></button>
+      </div>
+      <button class="btn btn-ghost btn-sm scope-back" id="scopeDlgBack" type="button">← Späť</button>
+    </div>
   </div>
 </div>
 
@@ -2465,65 +2482,63 @@
     if(s && !READ_ONLY && !s._archived && (!isTrainerRole() || canTrainerToggleCancel(s))){
       var cancelBtn = document.createElement('button');
       cancelBtn.className = 'btn btn-sm'; cancelBtn.textContent = s.status==='cancelled' ? 'Obnoviť tréning' : 'Zrušiť tréning';
+      var isSeriesAdmin = !!s.seriesId && !isTrainerRole();   // recepcia / owner on a repeating training: cancel and delete first ask "just this or this and all future"
+      function doCancelOne(){
+        var was = s.status; s.status='cancelled'; logChange('cancelled', s, {wasCompleted: was==='completed'});
+        stampEdited(s); saveState(); closeModal(); renderAll();
+      }
+      function doCancelFuture(){
+        var nCancelled = 0;
+        sessions.forEach(function(x){ if(x.seriesId===s.seriesId && x.date>=s.date && x.status!=='cancelled'){ x.status='cancelled'; stampEdited(x); nCancelled++; } });
+        logChange('cancelled', s, {count:nCancelled});
+        saveState(); closeModal(); renderAll();
+      }
       cancelBtn.addEventListener('click', function(){
         if(isTrainerRole() && !canTrainerToggleCancel(s)) return;
-        if(s.status==='cancelled'){ s.status='confirmed'; logChange('reinstated', s); }
-        else { var was = s.status; s.status='cancelled'; logChange('cancelled', s, {wasCompleted: was==='completed'}); }
-        stampEdited(s);
-        saveState(); closeModal(); renderAll();
+        if(s.status==='cancelled'){ s.status='confirmed'; logChange('reinstated', s); stampEdited(s); saveState(); closeModal(); renderAll(); return; }
+        if(isSeriesAdmin){
+          var nFut = sessions.filter(function(x){ return x.seriesId===s.seriesId && x.date>=s.date && x.status!=='cancelled'; }).length;
+          askScope('Zrušiť tréning', {t:'Len tento tréning', sub:'Ostatné opakovania ostanú'}, {t:'Tento a budúce tréningy', sub:'Zruší ' + nFut + ' ' + trWord(nFut)}, doCancelOne, doCancelFuture, false);
+          return;
+        }
+        doCancelOne();
       });
       editArea.appendChild(cancelBtn);
       if(!isTrainerRole()){
-        var delBtn = document.createElement('button');
-        delBtn.className = 'btn btn-ghost btn-sm'; delBtn.textContent = 'Natrvalo vymazať';
-        delBtn.addEventListener('click', armButtonFactory(function(){
+        // Permanently delete this occurrence and every later one of the series. Occurrences that already ended, are completed, or are paid are
+        // never touched (their hours and payments stay in the reports). The dialog shows exactly how many will go.
+        function dfSplit(){
+          var all = sessions.filter(function(x){ return x.seriesId===s.seriesId && x.date>=s.date; });
+          var del = all.filter(function(x){ return !(x.paid || x.status==='completed' || hasEnded(x)); });
+          return {del:del, kept:all.length - del.length};
+        }
+        function doDeleteOne(){
           if(isTrainerRole()) return;
           logChange('deleted', s);
           sessions = sessions.filter(function(x){return x.id!==s.id;});
           saveState(); closeModal(); renderAll();
-        }, 'Natrvalo vymazať'));
-        editArea.appendChild(delBtn);
-        if(s.seriesId){
-          var endSeriesBtn = document.createElement('button');
-          endSeriesBtn.className = 'btn btn-ghost btn-sm'; endSeriesBtn.textContent = 'Zrušiť tento a všetky budúce';
-          endSeriesBtn.addEventListener('click', armButtonFactory(function(){
-            if(isTrainerRole()) return;
-            var nCancelled = 0;
-            sessions.forEach(function(x){ if(x.seriesId===s.seriesId && x.date>=s.date && x.status!=='cancelled'){ x.status='cancelled'; stampEdited(x); nCancelled++; } });
-            logChange('cancelled', s, {count:nCancelled});
-            saveState(); closeModal(); renderAll();
-          }, 'Zrušiť tento a všetky budúce'));
-          editArea.appendChild(endSeriesBtn);
-          // Permanently delete this occurrence and every later one of the series. Occurrences that already ended, are completed, or are paid are
-          // never touched (their hours and payments stay in the reports). The first click shows exactly how many will go; the second one does it.
-          var delFutureBtn = document.createElement('button');
-          delFutureBtn.className = 'btn btn-ghost btn-sm'; delFutureBtn.textContent = 'Natrvalo vymazať tento a všetky budúce';
-          var dfArmed = false, dfTimer = null;
-          function dfSplit(){
-            var all = sessions.filter(function(x){ return x.seriesId===s.seriesId && x.date>=s.date; });
-            var del = all.filter(function(x){ return !(x.paid || x.status==='completed' || hasEnded(x)); });
-            return {del:del, kept:all.length - del.length};
-          }
-          delFutureBtn.addEventListener('click', function(){
-            if(isTrainerRole()) return;
-            var sp = dfSplit();
-            if(!sp.del.length){ toast('Nie je čo vymazať: minulé, dokončené a zaplatené tréningy sa nemažú.'); return; }
-            if(!dfArmed){
-              dfArmed = true; delFutureBtn.classList.add('btn-warning');
-              delFutureBtn.textContent = 'Vymaže ' + sp.del.length + ' ' + trWord(sp.del.length) + (sp.kept ? ' (' + sp.kept + ' ostane)' : '') + ' — kliknite znova';
-              clearTimeout(dfTimer);
-              dfTimer = setTimeout(function(){ dfArmed = false; delFutureBtn.classList.remove('btn-warning'); delFutureBtn.textContent = 'Natrvalo vymazať tento a všetky budúce'; }, 5000);
-              return;
-            }
-            clearTimeout(dfTimer);
-            var gone = {}; sp.del.forEach(function(x){ gone[x.id] = true; });
-            logChange('deleted', s, {count:sp.del.length});
-            sessions = sessions.filter(function(x){ return !gone[x.id]; });
-            saveState(); closeModal(); renderAll();
-            toast('Vymazaných: ' + sp.del.length + (sp.kept ? ', ponechaných: ' + sp.kept : '') + '.');
-          });
-          editArea.appendChild(delFutureBtn);
         }
+        function doDeleteFuture(){
+          if(isTrainerRole()) return;
+          var sp = dfSplit();
+          if(!sp.del.length){ toast('Nie je čo vymazať: minulé, dokončené a zaplatené tréningy sa nemažú.'); return; }
+          var gone = {}; sp.del.forEach(function(x){ gone[x.id] = true; });
+          logChange('deleted', s, {count:sp.del.length});
+          sessions = sessions.filter(function(x){ return !gone[x.id]; });
+          saveState(); closeModal(); renderAll();
+          toast('Vymazaných: ' + sp.del.length + (sp.kept ? ', ponechaných: ' + sp.kept : '') + '.');
+        }
+        var delBtn = document.createElement('button');
+        delBtn.className = 'btn btn-ghost btn-sm'; delBtn.textContent = 'Natrvalo vymazať';
+        var armDel = armButtonFactory(doDeleteOne, 'Natrvalo vymazať');
+        delBtn.addEventListener('click', function(e){
+          if(!isSeriesAdmin){ armDel(e); return; }
+          var sp = dfSplit();
+          askScope('Natrvalo vymazať', {t:'Len tento tréning', sub:'Nedá sa vrátiť'},
+            {t:'Tento a budúce tréningy', sub: sp.del.length ? 'Vymaže ' + sp.del.length + ' ' + trWord(sp.del.length) + (sp.kept ? ' (' + sp.kept + ' ostane: minulé, dokončené alebo zaplatené)' : '') + '. Nedá sa vrátiť.' : 'Nie je čo vymazať: minulé, dokončené a zaplatené sa nemažú', off: !sp.del.length},
+            doDeleteOne, doDeleteFuture, true);
+        });
+        editArea.appendChild(delBtn);
       }
     }
 
@@ -2536,6 +2551,7 @@
 
     formSnap = formState();
     overlay.hidden = false;
+    overlay.querySelector('.modal').scrollTop = 0;   // always start at the top (the window is reused, so it kept the last scroll position, e.g. after the save question scrolled it down)
     updateConflicts();
   }
   function closeModal(){ overlay.hidden = true; editingId=null; editingOriginalDate=null; }
@@ -2555,6 +2571,7 @@
   overlay.addEventListener('click', function(e){ var d = overlayDown; overlayDown = false; if(e.target===overlay && d) requestClose(); });
   document.addEventListener('keydown', function(e){
     if(e.key!=='Escape') return;
+    if(!scopeOverlay.hidden){ closeScopeDlg(); return; }
     if(!confirmOverlay.hidden){ closeConfirm(false); return; }
     if(!overlay.hidden) requestClose();
   });
@@ -2642,6 +2659,20 @@
     document.getElementById('confirmOk').textContent = okLabel; document.getElementById('confirmCancel').textContent = cancelLabel;
     confirmYes = onOk; confirmNo = onCancel || null; confirmOverlay.hidden = false; document.getElementById('confirmCancel').focus();
   }
+  var scopeOverlay = document.getElementById('scopeOverlay'), scopeOne = null, scopeAll = null;
+  function askScope(title, one, all, onOne, onAll, danger){
+    document.getElementById('scopeDlgQ').textContent = title + ' — ktoré tréningy?';
+    [['scopeDlgOne', one], ['scopeDlgAll', all]].forEach(function(p){
+      var b = document.getElementById(p[0]); b.querySelector('b').textContent = p[1].t; b.querySelector('small').textContent = p[1].sub;
+      b.disabled = !!p[1].off; b.classList.toggle('danger', !!danger);
+    });
+    scopeOne = onOne; scopeAll = onAll; scopeOverlay.hidden = false;
+  }
+  function closeScopeDlg(){ scopeOverlay.hidden = true; scopeOne = scopeAll = null; }
+  document.getElementById('scopeDlgOne').addEventListener('click', function(){ var f = scopeOne; closeScopeDlg(); if(f) f(); });
+  document.getElementById('scopeDlgAll').addEventListener('click', function(){ var f = scopeAll; closeScopeDlg(); if(f) f(); });
+  document.getElementById('scopeDlgBack').addEventListener('click', closeScopeDlg);
+  scopeOverlay.addEventListener('click', function(e){ if(e.target === scopeOverlay) closeScopeDlg(); });
   function closeConfirm(ok){ var cb = ok ? confirmYes : confirmNo; confirmOverlay.hidden = true; confirmYes = confirmNo = null; if(cb) cb(); }
   document.getElementById('confirmOk').addEventListener('click', function(){ closeConfirm(true); });
   document.getElementById('confirmCancel').addEventListener('click', function(){ closeConfirm(false); });
@@ -3774,7 +3805,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-11-28-launch-20', serverBuild = '?';
+  var PAGE_BUILD = '2026-11-28-launch-21', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
@@ -4086,7 +4117,7 @@
     if(Date.now() - lastContactAt > (window.__reloadMs || RELOAD_AFTER_MS) && !inflight && !buildChanges()) loadFromBackend({quiet:true}).then(schedulePoll);
     else doPoll();
   }
-  function anyModalOpen(){ return !overlay.hidden || !blockOverlay.hidden || !document.getElementById('teamEditOverlay').hidden || !confirmOverlay.hidden; }
+  function anyModalOpen(){ return !overlay.hidden || !blockOverlay.hidden || !document.getElementById('teamEditOverlay').hidden || !confirmOverlay.hidden || !scopeOverlay.hidden; }
   function schedulePoll(){ clearTimeout(pollTimer); pollTimer = setTimeout(doPoll, window.__pollMs || 20000); }
   function doPoll(opts){
     if(outdated) return;
@@ -4553,7 +4584,7 @@
     ['#refreshBtn','refresh_data'], ['#userMenuBtn','user_menu'], ['#calBtn','my_calendar'], ['#helpBtn','help_open'], ['#exportBtn','export_csv'],
     ['#modeDay','view_day'], ['#modeWeek','view_week'], ['#modeMonth','view_month'], ['#prevDay','nav_prev'], ['#nextDay','nav_next'], ['#todayBtn','nav_today'], ['#nowBtn','now_jump'], ['.edge-chip','edge_chip'],
     ['#signOutBtn','sign_out'], ['#signOutAllBtn','sign_out_all'], ['#calGoogle','cal_add_google'], ['#calApple','cal_add_apple'], ['[data-cal=copy]','cal_copy'], ['#calRotate','cal_rotate'],
-    ['#closeBtn2','modal_close_bottom'], ['#scopeJust','edit_scope_one'], ['#scopeFuture','edit_scope_future'], ['.hp-open','preview_open_form'], ['.day-btn','pick_day']];
+    ['#closeBtn2','modal_close_bottom'], ['#scopeDlgOne','dlg_scope_one'], ['#scopeDlgAll','dlg_scope_future'], ['#scopeJust','edit_scope_one'], ['#scopeFuture','edit_scope_future'], ['.hp-open','preview_open_form'], ['.day-btn','pick_day']];
   document.addEventListener('click', function(e){
     var t = e.target; if(!t || !t.closest) return;
     TRACK_CLICKS.forEach(function(c){ if(t.closest(c[0])) track(c[1]); });
