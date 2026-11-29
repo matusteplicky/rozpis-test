@@ -2522,7 +2522,7 @@
         }
         if(isSeriesAdmin){
           var nFut = cancelFutureSet().length, nKept = sessions.filter(function(x){ return x.seriesId===s.seriesId && x.date>=s.date && x.status!=='cancelled'; }).length - nFut;
-          askScope('Zrušiť tréning', {t:'Len tento tréning', sub:'Ostatné opakovania ostanú'}, {t:'Tento a budúce tréningy', sub:'Zruší ' + nFut + ' ' + trWord(nFut) + (nKept ? ' (' + nKept + ' ' + keepWord(nKept) + ' bezo zmeny: prebehnuté alebo zaplatené)' : '')}, guardClosed(doCancelOne), guardClosed(doCancelFuture), false);
+          askScope('Zrušiť tréning', {t:'Len tento tréning', sub:'Ostatné opakovania ostanú'}, {t:'Tento a budúce tréningy', sub:'Zruší ' + nFut + ' ' + trWord(nFut) + (nKept ? ' (' + nKept + ' ' + keepWord(nKept) + ' bezo zmeny: dokončené alebo zaplatené)' : '')}, guardClosed(doCancelOne), guardClosed(doCancelFuture), false);
           return;
         }
         guardClosed(doCancelOne)();
@@ -2559,7 +2559,7 @@
           if(!isSeriesAdmin){ armDel(e); return; }
           var sp = dfSplit();
           askScope('Natrvalo vymazať', {t:'Len tento tréning', sub:'Pozor, nedá sa vrátiť'},
-            {t:'Tento a budúce tréningy', sub: sp.del.length ? 'Vymaže ' + sp.del.length + ' ' + trWord(sp.del.length) + (sp.kept ? ' (' + sp.kept + ' ' + keepWord(sp.kept) + ' bezo zmeny: prebehnuté alebo zaplatené)' : '') + '. Pozor, nedá sa vrátiť.' : 'Nie je čo vymazať: minulé, dokončené a zaplatené sa nemažú', off: !sp.del.length},
+            {t:'Tento a budúce tréningy', sub: sp.del.length ? 'Vymaže ' + sp.del.length + ' ' + trWord(sp.del.length) + (sp.kept ? ' (' + sp.kept + ' ' + keepWord(sp.kept) + ' bezo zmeny: dokončené alebo zaplatené)' : '') + '. Pozor, nedá sa vrátiť.' : 'Nie je čo vymazať: minulé, dokončené a zaplatené sa nemažú', off: !sp.del.length},
             doDeleteOne, doDeleteFuture, true);
         });
         editArea.appendChild(delBtn);
@@ -3830,7 +3830,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-11-28-launch-26', serverBuild = '?';
+  var PAGE_BUILD = '2026-11-28-launch-27', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
