@@ -969,7 +969,7 @@
       <div class="scope-chooser" id="scopeChooser" hidden>
         <div class="scope-q">Toto je opakovaný tréning. Na ktoré tréningy použiť zmenu?</div>
         <div class="scope-opts">
-          <button class="btn scope-opt" id="scopeJust"><b>Len tento tréning</b><small>Ostatné opakovania ostanú bez zmeny</small></button>
+          <button class="btn scope-opt" id="scopeJust"><b>Len tento tréning</b><small>Ostatné tréningy ostanú bez zmeny</small></button>
           <button class="btn scope-opt" id="scopeFuture"><b>Tento a budúce tréningy</b><small>Zmena sa použije aj na všetky ďalšie opakovania</small></button>
         </div>
         <button class="btn btn-ghost btn-sm scope-back" id="scopeBack">← Späť na úpravu</button>
@@ -2522,7 +2522,7 @@
         }
         if(isSeriesAdmin){
           var nFut = cancelFutureSet().length, nKept = sessions.filter(function(x){ return x.seriesId===s.seriesId && x.date>=s.date && x.status!=='cancelled'; }).length - nFut;
-          askScope('Zrušiť tréning', {t:'Len tento tréning', sub:'Ostatné opakovania ostanú'}, {t:'Tento a budúce tréningy', sub:'Zruší ' + nFut + ' ' + trWord(nFut) + (nKept ? ' (' + nKept + ' ' + keepWord(nKept) + ' bezo zmeny: dokončené alebo zaplatené)' : '')}, guardClosed(doCancelOne), guardClosed(doCancelFuture), false);
+          askScope('Zrušiť tréning', {t:'Len tento tréning', sub:'Ostatné tréningy ostanú'}, {t:'Tento a budúce tréningy', sub:'Zruší ' + nFut + ' ' + trWord(nFut) + (nKept ? ' (' + nKept + ' ' + keepWord(nKept) + ' bezo zmeny: dokončené alebo zaplatené)' : '')}, guardClosed(doCancelOne), guardClosed(doCancelFuture), false);
           return;
         }
         guardClosed(doCancelOne)();
@@ -3830,7 +3830,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-11-28-launch-27', serverBuild = '?';
+  var PAGE_BUILD = '2026-11-28-launch-28', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
