@@ -351,6 +351,9 @@
   .modal{ background:var(--surface); border-radius:14px; width:460px; max-width:100%; max-height:88vh; overflow-y:auto; box-shadow:var(--shadow); border:1px solid var(--border-soft); }
   .modal-head{ display:flex; align-items:center; justify-content:space-between; padding:16px 18px; border-bottom:1px solid var(--border-soft); position:sticky; top:0; background:var(--surface); }
   .modal-body{ padding:16px 18px; display:flex; flex-direction:column; gap:13px; }
+  .foot-main{ display:flex; gap:8px; margin-left:auto; }
+  .foot-close{ background:var(--surface-2); color:var(--ink-dim); }
+  @media (max-width:700px){ .foot-main{ width:100%; } .foot-main .btn{ flex:1; justify-content:center; min-height:46px; font-size:15px; } .foot-main .foot-close{ flex:0 0 34%; } }
   .modal-foot{ padding:14px 18px; border-top:1px solid var(--border-soft); display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap; position:sticky; bottom:0; background:var(--surface); }
   .field{ display:flex; flex-direction:column; gap:5px; }
   .field label{ font-size:11.5px; font-weight:700; text-transform:uppercase; letter-spacing:0.04em; color:var(--ink-dim); }
@@ -968,7 +971,7 @@
         </div>
         <button class="btn btn-ghost btn-sm scope-back" id="scopeBack">← Späť na úpravu</button>
       </div>
-      <button class="btn btn-primary" id="saveBtn">Uložiť tréning</button>
+      <div class="foot-main"><button class="btn foot-close" id="closeBtn2" type="button">Zavrieť</button><button class="btn btn-primary" id="saveBtn">Uložiť tréning</button></div>
     </div>
   </div>
 </div>
@@ -2544,6 +2547,7 @@
     else closeModal();
   }
   document.getElementById('closeModal').addEventListener('click', requestClose);
+  document.getElementById('closeBtn2').addEventListener('click', requestClose);   // same as ✕, but within thumb reach at the bottom
   // Close on a click on the dark background only when the press AND the release both happened there (not when a drag from inside the window ends outside).
   var overlayDown = false;
   overlay.addEventListener('mousedown', function(e){ overlayDown = (e.target===overlay); });
@@ -3770,7 +3774,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-11-28-launch-19', serverBuild = '?';
+  var PAGE_BUILD = '2026-11-28-launch-20', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
@@ -4549,7 +4553,7 @@
     ['#refreshBtn','refresh_data'], ['#userMenuBtn','user_menu'], ['#calBtn','my_calendar'], ['#helpBtn','help_open'], ['#exportBtn','export_csv'],
     ['#modeDay','view_day'], ['#modeWeek','view_week'], ['#modeMonth','view_month'], ['#prevDay','nav_prev'], ['#nextDay','nav_next'], ['#todayBtn','nav_today'], ['#nowBtn','now_jump'], ['.edge-chip','edge_chip'],
     ['#signOutBtn','sign_out'], ['#signOutAllBtn','sign_out_all'], ['#calGoogle','cal_add_google'], ['#calApple','cal_add_apple'], ['[data-cal=copy]','cal_copy'], ['#calRotate','cal_rotate'],
-    ['#scopeJust','edit_scope_one'], ['#scopeFuture','edit_scope_future'], ['.hp-open','preview_open_form'], ['.day-btn','pick_day']];
+    ['#closeBtn2','modal_close_bottom'], ['#scopeJust','edit_scope_one'], ['#scopeFuture','edit_scope_future'], ['.hp-open','preview_open_form'], ['.day-btn','pick_day']];
   document.addEventListener('click', function(e){
     var t = e.target; if(!t || !t.closest) return;
     TRACK_CLICKS.forEach(function(c){ if(t.closest(c[0])) track(c[1]); });
