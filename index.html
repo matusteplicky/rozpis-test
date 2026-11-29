@@ -2510,7 +2510,7 @@
           if(isSeriesAdmin){
             var back = sessions.filter(function(x){ return x.seriesId===s.seriesId && x.date>=s.date && x.status==='cancelled'; });
             askScope('Obnoviť tréning', {t:'Len tento tréning', sub:'Ostatné ostanú zrušené'},
-              {t:'Tento a budúce tréningy', sub: back.length > 1 ? 'Obnoví ' + back.length + ' ' + trWord(back.length) + ' od tohto dátumu (aj minulé a tie, ktoré boli zrušené samostatne)' : 'Žiadny ďalší zrušený tréning', off: back.length < 2},
+              {t:'Tento a nasledujúce tréningy', sub: back.length > 1 ? 'Obnoví ' + back.length + ' zrušených' : 'Žiadny ďalší zrušený tréning', off: back.length < 2},
               doReinstateOne, function(){
                 back.forEach(function(x){ x.status='confirmed'; stampEdited(x); });
                 logChange('reinstated', s, {count:back.length});
@@ -3830,7 +3830,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-11-28-launch-23', serverBuild = '?';
+  var PAGE_BUILD = '2026-11-28-launch-25', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
