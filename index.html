@@ -427,8 +427,17 @@
   .conflict-box b{ color:var(--warning); font-size:11.5px; text-transform:uppercase; letter-spacing:0.04em; }
   .err{ color:var(--danger); font-size:12px; }
   .series-note{ font-size:12px; color:var(--ink-dim); background:var(--surface-2); border-radius:8px; padding:8px 10px; }
-  .scope-chooser{ display:flex; gap:8px; flex-wrap:wrap; width:100%; }
-  .scope-chooser .btn{ flex:1; justify-content:center; }
+  .scope-chooser{ display:flex; flex-direction:column; gap:10px; width:100%; padding:12px; border:2px solid var(--accent); border-radius:12px; background:var(--accent-soft); animation:scopePop .25s ease-out; }
+  .scope-chooser[hidden]{ display:none; }
+  .scope-q{ font-size:15px; font-weight:800; color:var(--ink); }
+  .scope-opts{ display:flex; gap:10px; }
+  .scope-opt{ flex:1; flex-direction:column; align-items:flex-start; justify-content:center; gap:3px; padding:14px 16px; min-height:64px; white-space:normal; text-align:left; background:var(--surface); border:2px solid var(--accent); border-radius:10px; }
+  .scope-opt b{ font-size:15px; font-weight:800; color:var(--ink); }
+  .scope-opt small{ font-size:12px; font-weight:500; color:var(--ink-dim); }
+  .scope-opt:hover, .scope-opt:focus-visible{ background:var(--accent); } .scope-opt:hover b, .scope-opt:focus-visible b, .scope-opt:hover small, .scope-opt:focus-visible small{ color:var(--accent-ink); }
+  .scope-back{ align-self:flex-start; }
+  @keyframes scopePop{ from{ transform:scale(.97); opacity:.4; } to{ transform:none; opacity:1; } }
+  @media (max-width:700px){ .scope-opts{ flex-direction:column; } }
   .swatch-row{ display:flex; gap:8px; flex-wrap:wrap; }
   .swatch{ width:26px; height:26px; border-radius:7px; cursor:pointer; border:2px solid transparent; }
   .swatch.auto{ width:auto; padding:0 10px; display:inline-flex; align-items:center; font-size:12px; background:var(--surface-2); border-color:var(--border); }
@@ -952,9 +961,12 @@
     <div class="modal-foot">
       <div style="display:flex; gap:6px; flex-wrap:wrap;" id="editOnlyActions"></div>
       <div class="scope-chooser" id="scopeChooser" hidden>
-        <button class="btn" id="scopeJust">Len tento tréning</button>
-        <button class="btn" id="scopeFuture">Tento a budúce tréningy</button>
-        <button class="btn btn-ghost btn-sm" id="scopeBack">Späť</button>
+        <div class="scope-q">Toto je opakovaný tréning. Na ktoré tréningy použiť zmenu?</div>
+        <div class="scope-opts">
+          <button class="btn scope-opt" id="scopeJust"><b>Len tento tréning</b><small>Ostatné opakovania ostanú bez zmeny</small></button>
+          <button class="btn scope-opt" id="scopeFuture"><b>Tento a budúce tréningy</b><small>Zmena sa použije aj na všetky ďalšie opakovania</small></button>
+        </div>
+        <button class="btn btn-ghost btn-sm scope-back" id="scopeBack">← Späť na úpravu</button>
       </div>
       <button class="btn btn-primary" id="saveBtn">Uložiť tréning</button>
     </div>
@@ -1770,7 +1782,7 @@
       var btn = document.createElement('button');
       btn.className = 'day-btn'+(iso===selectedDate?' active':'')+(iso===TODAY?' today':'');
       btn.innerHTML = '<span class="dow">'+weekdayShort(d)+'</span><span class="dom">'+d.getDate()+'</span>'+(count?'<span class="dot"></span>':'');
-      (function(iso){ btn.addEventListener('click', function(){ selectedDate=iso; renderCalendar(); }); })(iso);
+      (function(iso){ btn.addEventListener('click', function(){ selectedDate=iso; pendingScroll = {date:iso, smooth:true}; renderCalendar(); }); })(iso);   // the clicked day scrolls into view, as with Dnes
       wrap.appendChild(btn);
     }
   }
@@ -2672,6 +2684,7 @@
     if(existing.seriesId){
       document.getElementById('saveBtn').hidden = true;
       document.getElementById('scopeChooser').hidden = false;
+      try{ document.getElementById('scopeChooser').scrollIntoView({block:'nearest', behavior:'smooth'}); }catch(e){}
       document.getElementById('scopeJust').onclick = function(){ applyEditSingle(existing, f); };
       document.getElementById('scopeFuture').onclick = function(){ applyEditFuture(existing, f); };
       document.getElementById('scopeBack').onclick = function(){ document.getElementById('scopeChooser').hidden=true; document.getElementById('saveBtn').hidden=false; };
@@ -3757,7 +3770,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-11-28-launch-17', serverBuild = '?';
+  var PAGE_BUILD = '2026-11-28-launch-19', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
