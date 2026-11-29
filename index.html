@@ -2483,25 +2483,49 @@
       var cancelBtn = document.createElement('button');
       cancelBtn.className = 'btn btn-sm'; cancelBtn.textContent = s.status==='cancelled' ? 'Obnoviť tréning' : 'Zrušiť tréning';
       var isSeriesAdmin = !!s.seriesId && !isTrainerRole();   // recepcia / owner on a repeating training: cancel and delete first ask "just this or this and all future"
+      function isClosedS(x){ return !!x.paid || x.status==='completed' || hasEnded(x); }   // already happened or paid: hours and payments depend on it
       function doCancelOne(){
-        var was = s.status; s.status='cancelled'; logChange('cancelled', s, {wasCompleted: was==='completed'});
+        var was = s.status; s.status='cancelled'; logChange('cancelled', s, {wasCompleted: was==='completed' || hasEnded(s)});
         stampEdited(s); saveState(); closeModal(); renderAll();
       }
+      // series cancel: this one (the one that was opened) plus later ones that have not happened yet; finished and paid ones are never touched
+      function cancelFutureSet(){ return sessions.filter(function(x){ return x.seriesId===s.seriesId && x.date>=s.date && x.status!=='cancelled' && (x.id===s.id || !isClosedS(x)); }); }
       function doCancelFuture(){
-        var nCancelled = 0;
-        sessions.forEach(function(x){ if(x.seriesId===s.seriesId && x.date>=s.date && x.status!=='cancelled'){ x.status='cancelled'; stampEdited(x); nCancelled++; } });
-        logChange('cancelled', s, {count:nCancelled});
+        var list = cancelFutureSet();
+        list.forEach(function(x){ x.status='cancelled'; stampEdited(x); });
+        logChange('cancelled', s, {count:list.length, wasCompleted: hasEnded(s)});
         saveState(); closeModal(); renderAll();
+      }
+      function doReinstateOne(){ s.status='confirmed'; logChange('reinstated', s); stampEdited(s); saveState(); closeModal(); renderAll(); }
+      // cancelling a training that already happened or is paid asks once more
+      function guardClosed(fn){
+        return function(){
+          if(!isClosedS(s)){ fn(); return; }
+          askConfirm('Pozor: tento tréning ' + (s.paid ? 'je už zaplatený' : 'už prebehol') + '. Po zrušení zmizne z hodín a platieb. Naozaj ho zrušiť?', 'Áno, zrušiť', 'Späť', fn);
+        };
       }
       cancelBtn.addEventListener('click', function(){
         if(isTrainerRole() && !canTrainerToggleCancel(s)) return;
-        if(s.status==='cancelled'){ s.status='confirmed'; logChange('reinstated', s); stampEdited(s); saveState(); closeModal(); renderAll(); return; }
+        if(s.status==='cancelled'){
+          if(isSeriesAdmin){
+            var back = sessions.filter(function(x){ return x.seriesId===s.seriesId && x.date>=s.date && x.status==='cancelled'; });
+            askScope('Obnoviť tréning', {t:'Len tento tréning', sub:'Ostatné ostanú zrušené'},
+              {t:'Tento a budúce tréningy', sub: back.length > 1 ? 'Obnoví ' + back.length + ' ' + trWord(back.length) + ' od tohto dátumu (aj minulé a tie, ktoré boli zrušené samostatne)' : 'Žiadny ďalší zrušený tréning', off: back.length < 2},
+              doReinstateOne, function(){
+                back.forEach(function(x){ x.status='confirmed'; stampEdited(x); });
+                logChange('reinstated', s, {count:back.length});
+                saveState(); closeModal(); renderAll();
+              }, false);
+            return;
+          }
+          doReinstateOne(); return;
+        }
         if(isSeriesAdmin){
-          var nFut = sessions.filter(function(x){ return x.seriesId===s.seriesId && x.date>=s.date && x.status!=='cancelled'; }).length;
-          askScope('Zrušiť tréning', {t:'Len tento tréning', sub:'Ostatné opakovania ostanú'}, {t:'Tento a budúce tréningy', sub:'Zruší ' + nFut + ' ' + trWord(nFut)}, doCancelOne, doCancelFuture, false);
+          var nFut = cancelFutureSet().length, nKept = sessions.filter(function(x){ return x.seriesId===s.seriesId && x.date>=s.date && x.status!=='cancelled'; }).length - nFut;
+          askScope('Zrušiť tréning', {t:'Len tento tréning', sub:'Ostatné opakovania ostanú'}, {t:'Tento a budúce tréningy', sub:'Zruší ' + nFut + ' ' + trWord(nFut) + (nKept ? ' (' + nKept + ' ostane: už prebehli alebo sú zaplatené)' : '')}, guardClosed(doCancelOne), guardClosed(doCancelFuture), false);
           return;
         }
-        doCancelOne();
+        guardClosed(doCancelOne)();
       });
       editArea.appendChild(cancelBtn);
       if(!isTrainerRole()){
@@ -2534,8 +2558,8 @@
         delBtn.addEventListener('click', function(e){
           if(!isSeriesAdmin){ armDel(e); return; }
           var sp = dfSplit();
-          askScope('Natrvalo vymazať', {t:'Len tento tréning', sub:'Nedá sa vrátiť'},
-            {t:'Tento a budúce tréningy', sub: sp.del.length ? 'Vymaže ' + sp.del.length + ' ' + trWord(sp.del.length) + (sp.kept ? ' (' + sp.kept + ' ostane: minulé, dokončené alebo zaplatené)' : '') + '. Nedá sa vrátiť.' : 'Nie je čo vymazať: minulé, dokončené a zaplatené sa nemažú', off: !sp.del.length},
+          askScope('Natrvalo vymazať', {t:'Len tento tréning', sub:'Pozor, nedá sa vrátiť'},
+            {t:'Tento a budúce tréningy', sub: sp.del.length ? 'Vymaže ' + sp.del.length + ' ' + trWord(sp.del.length) + (sp.kept ? ' (' + sp.kept + ' ostane: minulé, dokončené alebo zaplatené)' : '') + '. Pozor, nedá sa vrátiť.' : 'Nie je čo vymazať: minulé, dokončené a zaplatené sa nemažú', off: !sp.del.length},
             doDeleteOne, doDeleteFuture, true);
         });
         editArea.appendChild(delBtn);
@@ -3321,6 +3345,7 @@
     }
     if(e.action === 'created') return 'Nový tréning' + (e.count > 1 ? ' ('+e.count+'× týždenne)' : '');
     if(e.action === 'cancelled') return 'Zrušené' + (e.count > 1 ? ' (tento a ďalšie: '+e.count+')' : '');
+    if(e.action === 'reinstated' && e.count > 1) return 'Obnovené (tento a ďalšie: '+e.count+')';
     if(e.action === 'edited'){
       var u = []; cleanChanges(e).forEach(function(c){ phraseFor(c.k, c.f, c.from, c.to, actor, e.label).forEach(function(p){ u.push(p); }); });
       return u.join(' · ') || 'Upravené';
@@ -3805,7 +3830,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-11-28-launch-21', serverBuild = '?';
+  var PAGE_BUILD = '2026-11-28-launch-23', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
