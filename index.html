@@ -347,7 +347,20 @@
     .cal-grid-wrap{ display:none; }
     .agenda-list{ display:flex; }
     .cal-date-label{ min-width:0; }
+    #scopeBadge{ display:none !important; }   /* the Vertigo/Súkromné and Len moje buttons already show the filter; the badge pushed → onto a second row */
+    .cal-nav{ gap:8px; }
+    .cal-nav .cal-date-label{ flex:1 1 auto; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   }
+  /* Phone list: one block per day (header, stripes, today framed like in the wide calendar) */
+  .agenda-list{ gap:6px; }
+  .agenda-daygrp{ display:flex; flex-direction:column; gap:6px; padding:8px; border-radius:12px; border:2px solid transparent; }
+  .agenda-daygrp.alt{ background:var(--surface-2); }
+  .agenda-daygrp.today{ border-color:var(--hot); background:color-mix(in srgb, var(--hot) 9%, var(--surface)); }
+  .agenda-day{ display:flex; align-items:center; gap:8px; font-size:12px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:var(--ink-dim); padding:2px 4px; }
+  .agenda-daygrp.today .agenda-day{ color:var(--ink); }
+  .ad-today{ background:var(--hot); color:#1a1206; border-radius:999px; padding:1px 9px; font-size:11px; letter-spacing:.02em; }
+  .agenda-daygrp.empty{ flex-direction:row; align-items:center; justify-content:space-between; padding-top:6px; padding-bottom:6px; }
+  .agenda-none{ color:var(--ink-faint); font-size:13px; padding-right:4px; }
 
   .modal-overlay{ position:fixed; inset:0; background:rgba(10,14,13,0.5); display:flex; align-items:center; justify-content:center; padding:16px; z-index:50; }
   .modal-overlay[hidden]{ display:none; }
@@ -432,6 +445,7 @@
   .conflict-box{ background:var(--warning-soft); border:1px solid var(--warning); border-radius:9px; padding:10px 12px; font-size:12.5px; display:flex; flex-direction:column; gap:5px; }
   .conflict-box b{ color:var(--warning); font-size:11.5px; text-transform:uppercase; letter-spacing:0.04em; }
   .err{ color:var(--danger); font-size:12px; }
+  #pastNote{ background:var(--warning-soft); color:var(--ink); border:1px solid var(--warning); }
   .series-note{ font-size:12px; color:var(--ink-dim); background:var(--surface-2); border-radius:8px; padding:8px 10px; }
   .scope-chooser{ display:flex; flex-direction:column; gap:10px; width:100%; padding:12px; border:2px solid var(--accent); border-radius:12px; background:var(--accent-soft); animation:scopePop .25s ease-out; }
   .scope-chooser[hidden]{ display:none; }
@@ -523,7 +537,7 @@
     #view-team tbody td:nth-child(6) .btn, #view-team tbody td:nth-child(7) .btn{ min-height:40px; }
   }
   /* Phone list (agenda): date on its own line, "13. Nov (štv)", time underneath */
-  #agendaList .a-time{ width:104px; line-height:1.3; }
+  #agendaList .a-time{ width:92px; line-height:1.3; }
   #agendaList .a-date{ display:block; font-family:'IBM Plex Sans',system-ui,sans-serif; font-size:12.5px; font-weight:700; color:var(--ink); }
   /* Len moje stays reachable inside "Len kalendár" */
   #focusBar #focusMine{ border:2px solid transparent; }
@@ -915,6 +929,7 @@
       </div>
 
       <div class="series-note" id="statusLockNote" hidden>Dokončený tréning sa dá už len zrušiť.</div>
+      <div class="series-note" id="pastNote" hidden></div>
 
       <div class="form-cols"><div class="form-col">
       <div class="field"><label for="f-client">Klient / skupina <span>(povinné)</span></label><input id="f-client" type="text" list="clientDatalist" autocomplete="off" placeholder="napr. Nováková"><datalist id="clientDatalist"></datalist></div>
@@ -1391,6 +1406,14 @@
     var d = new Date(iso+'T00:00:00');
     return d.getDate()+'.'+(d.getMonth()+1)+'.'+d.getFullYear();
   }
+  // "23.–29. nov 2026", "30. nov – 6. dec 2026": on the phone the week label says which week it is, so the arrows visibly change something
+  function weekRangeLabel(start){
+    var a = new Date(start), b = new Date(start); b.setDate(b.getDate() + 6);
+    var ma = MONTH_ABBR[a.getMonth()], mb = MONTH_ABBR[b.getMonth()];
+    if(a.getFullYear() !== b.getFullYear()) return a.getDate()+'. '+ma+' '+a.getFullYear()+' – '+b.getDate()+'. '+mb+' '+b.getFullYear();
+    if(a.getMonth() !== b.getMonth()) return a.getDate()+'. '+ma+' – '+b.getDate()+'. '+mb+' '+b.getFullYear();
+    return a.getDate()+'.–'+b.getDate()+'. '+mb+' '+b.getFullYear();
+  }
   function startOfWeek(iso){
     var d = new Date(iso+'T00:00:00');
     var dow = (d.getDay()+6)%7;
@@ -1677,9 +1700,9 @@
   function scrollToDay(iso, smooth){
     var stickyH = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--cal-sticky-h'), 10) || 0, target = null, y;
     if(document.getElementById('calGridWrap').offsetParent === null){
-      var items = document.querySelectorAll('#agendaList .agenda-item[data-d]');
+      var items = document.querySelectorAll('#agendaList .agenda-daygrp[data-d]');
       for(var k = 0; k < items.length; k++){ if(items[k].dataset.d >= iso){ target = items[k]; break; } }
-      if(!target) target = items[items.length - 1];   // nothing today or later: show the latest entry
+      if(!target) target = items[items.length - 1];   // nothing today or later: show the latest day
       if(!target) return;
       y = target.getBoundingClientRect().top + window.scrollY - stickyH - 12;
     } else {
@@ -1863,7 +1886,7 @@
     updateConfirmUI(); updateOpenUI();
     renderSearchResults();
     updateScopeUI();
-    document.getElementById('calDateLabel').textContent = viewMode==='day' ? fmtDateLabel(selectedDate) : monthLabel(viewMode==='month' ? new Date(selectedDate+'T00:00:00') : startOfWeek(selectedDate));
+    document.getElementById('calDateLabel').textContent = viewMode==='day' ? fmtDateLabel(selectedDate) : (viewMode==='week' && window.matchMedia('(max-width:820px)').matches) ? weekRangeLabel(startOfWeek(selectedDate)) : monthLabel(viewMode==='month' ? new Date(selectedDate+'T00:00:00') : startOfWeek(selectedDate));
     renderWeekStrip();
     document.getElementById('weekStrip').style.display = viewMode==='month' ? 'none' : '';   // a month is not picked day by day
 
@@ -1965,23 +1988,23 @@
     var wrap = document.getElementById('agendaList');
     var items = [];
     dates.forEach(function(d){
-      visibleSessionsOnDate(d).forEach(function(s){ items.push({kind:'session', date:d, sortMin:toMin(s.start), data:s}); });
+      visibleSessionsOnDate(d).forEach(function(s){ if(legendFilter && !isMaskedForViewer(s) && groupOf(s).name !== legendFilter) return; items.push({kind:'session', date:d, sortMin:toMin(s.start), data:s}); });   // the colour chips filter the phone list too (the grid only dims)
       blocksOnDate(d).forEach(function(b){ items.push({kind:'block', date:d, sortMin:blockStartMin(b), data:b}); });
     });
     items.sort(function(a,b){ return a.date===b.date ? a.sortMin-b.sortMin : a.date.localeCompare(b.date); });
-    if(items.length===0){ wrap.innerHTML = '<div class="agenda-empty">Nič naplánované. Klepnutím na „+ Pridať tréning“ vytvorte nový.</div>'; return; }
-    wrap.innerHTML = items.map(function(it){
+    if(items.length===0){ wrap.innerHTML = '<div class="agenda-empty">'+(legendFilter ? 'Nič v skupine „'+esc(legendFilter)+'“. Zrušíte to ďalším klepnutím na farbu hore.' : 'Nič naplánované. Klepnutím na „+ Pridať tréning“ vytvorte nový.')+'</div>'; return; }
+    var itemHtml = items.map(function(it){
       if(it.kind==='block'){
         var b = it.data;
         return '<div class="agenda-item blocked" data-block-id="'+b.id+'" data-d="'+b.date+'">'+
-          '<span class="a-time">'+(dates.length>1?'<b class="a-date">'+agendaDate(b.date)+'</b>':'')+(b.allDay?'Celý deň':(b.start+'–'+blockEnd(b)))+'</span>'+
+          '<span class="a-time">'+(b.allDay?'Celý deň':(b.start+'–'+blockEnd(b)))+'</span>'+
           '<span class="a-main"><div class="a-type">🚫 '+esc(b.label)+'</div><div class="a-sub">Blokované — žiadne rezervácie</div></span></div>';
       }
       var s = it.data;
       if(isMaskedForViewer(s)){
         if(s.status==='cancelled') return '';
         return '<div class="agenda-item" data-d="'+s.date+'" style="cursor:default; opacity:0.85;"><span class="dot" style="background:var(--ink-faint)"></span>'+
-          '<span class="a-time">'+(dates.length>1?'<b class="a-date">'+agendaDate(s.date)+'</b>':'')+s.start+'–'+s.end+'</span><span class="a-main"><div class="a-type">'+maskedLabel(s)+'</div></span></div>';
+          '<span class="a-time">'+s.start+'–'+s.end+'</span><span class="a-main"><div class="a-type">'+maskedLabel(s)+'</div></span></div>';
       }
       var color = colorVar(displayColor(s));
       var trNames = s.trainerIds.map(trainerNameH).join(', ') || (s.requiredTrainers===0 ? 'Netreba trénera' : '');
@@ -1992,10 +2015,18 @@
       if(missing) subParts.push('chýba ešte '+(s.requiredTrainers-s.trainerIds.length));
       return '<div class="agenda-item'+(s.status==='cancelled'?' cancelled':'')+'" data-id="'+s.id+'" data-d="'+s.date+'">'+
         '<span class="dot" style="background:'+color+'"></span>'+
-        '<span class="a-time">'+(dates.length>1?'<b class="a-date">'+agendaDate(s.date)+'</b>':'')+s.start+'–'+s.end+'</span>'+
+        '<span class="a-time">'+s.start+'–'+s.end+'</span>'+
         '<span class="a-main"><div class="a-type">'+esc(s.clientName||s.type)+(s.status==='cancelled'?' &middot; Zrušené':(s.status==='tentative'?' &middot; Predbežné':(s.status==='completed'?' &middot; <span style="color:var(--success);">Dokončené</span>':'')))+(missing?' &middot; <span style="color:var(--warning);">nedostatočne obsadené</span>':'')+(s.paid?' &middot; <span style="color:var(--success);">&#128176; Zaplatené</span>':'')+'</div>'+
         '<div class="a-sub">'+subParts.join(' &middot; ')+'</div></span>'+
       '</div>';
+    });
+    var todayIso = isoOf(new Date()), byDate = {}, gi = 0;
+    items.forEach(function(it, i){ (byDate[it.date] = byDate[it.date] || []).push(itemHtml[i]); });
+    wrap.innerHTML = dates.map(function(d){
+      var rows = byDate[d]; if(!rows && viewMode === 'month') return '';   // a month skips empty days; a week or day shows them as "—"
+      var isToday = d === todayIso;
+      return '<div class="agenda-daygrp'+((gi++ % 2) ? ' alt' : '')+(isToday ? ' today' : '')+(rows ? '' : ' empty')+'" data-d="'+d+'"><div class="agenda-day"><span>'+esc(fmtReportDate(d))+'</span>'+(isToday ? '<span class="ad-today">Dnes</span>' : '')+'</div>'+
+        (rows ? rows.join('') : '<span class="agenda-none">—</span>')+'</div>';
     }).join('');
     wrap.querySelectorAll('.agenda-item[data-id]').forEach(function(it){
       it.addEventListener('click', function(){ openModal(it.dataset.id); });
@@ -2126,10 +2157,18 @@
     var d = document.getElementById('f-date').value, st = document.getElementById('f-start').value, du = parseInt(document.getElementById('f-duration').value, 10) || 0;
     return !!(d && st && du && hasEnded({date:d, end:toHHMM(toMin(st) + du)}));
   }
+  var statusAutoFlip = false;
   function syncChoiceUI(){
     var stSel = document.getElementById('f-status'), tySel = document.getElementById('f-type'), ended = formHasEnded();
     var exS = existingBeingEdited(), done = !!(exS && derived(exS) === 'completed' && hasEnded(exS));   // completed and over: the status is frozen, only cancelling remains
     document.getElementById('statusLockNote').hidden = !done;
+    // A training that has not ended yet cannot be Dokončené (e.g. a past entry that was then moved to the future): back to Potvrdené by itself.
+    if(!ended && stSel.value === 'completed'){ stSel.value = 'confirmed'; statusAutoFlip = true; }
+    if(ended) statusAutoFlip = false;
+    var pn = document.getElementById('pastNote');
+    if(statusAutoFlip && !ended){ pn.textContent = 'Tréning ešte neskončil, preto je stav Potvrdené (nie Dokončené).'; pn.hidden = false; }
+    else if(ended && !done && stSel.value !== 'tentative' && stSel.value !== 'cancelled'){ pn.textContent = 'Zvolený čas je v minulosti — tréning sa uloží ako Dokončený.'; pn.hidden = false; }
+    else pn.hidden = true;
     statusBtns.querySelectorAll('.seg-btn').forEach(function(b){
       var v = b.dataset.v, offered = [].some.call(stSel.options, function(o){ return o.value === v; }), on = stSel.value === v;
       b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
@@ -2391,6 +2430,7 @@
     // Only the clock (or an admin) marks a training completed — a trainer never picks it.
     document.getElementById('f-status').innerHTML = '<option value="confirmed">Potvrdené</option><option value="tentative">Predbežné</option>'+(isTrainerRole()?'':'<option value="completed">Dokončené</option>');
     document.getElementById('f-status').value = (data.status==='cancelled' ? 'confirmed' : data.status) || 'confirmed';
+    statusAutoFlip = false;
     // Paid is an Admin/Owner-only call, independent of whether a trainer can edit
     // this training at all — trainers always see it, never toggle it themselves.
     var paidBox = document.getElementById('f-paid');
@@ -3840,7 +3880,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-11-28-launch-30', serverBuild = '?';
+  var PAGE_BUILD = '2026-12-02-launch-35', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
@@ -4668,7 +4708,7 @@
     S.push(['Môj kalendár', false,
       '<p>Tlačidlo <b>Môj kalendár</b> vám dá odkaz, vďaka ktorému uvidíte svoje tréningy v Google alebo Apple Kalendári (aj v telefóne). Odkaz je súkromný — nezdieľajte ho.</p>']);
     S.push(['Reporty', false,
-      '<p><b>Na potvrdenie</b> ukazuje predbežné tréningy, ktoré treba potvrdiť (zavolajte klientovi; číslo sa dá kliknúť). „Potvrdiť“ potvrdí daný tréning hneď. Pri takých tréningoch sa hore zobrazí aj výstraha. <b>Chýba tréner</b> ukazuje tréningy, ktoré ešte potrebujú trénera. <b>Konflikty</b> hľadá prekrývajúce sa tréningy trénera. ' + (admin ? '<b>Jeden tréner</b> ukáže tréningy Vertigo vybraného trénera (hodiny a zoznam) a ' : '<b>Moje tréningy</b> a ') + '<b>Súkromné</b> sú zoznamy po mesiacoch' + (admin ? '' : ' (len vaše)') + '. <b>Vyťaženosť</b> ukazuje počet ľudí v telocvični po hodinách.</p>' +
+      '<p><b>Na potvrdenie</b> ukazuje predbežné tréningy, ktoré treba potvrdiť (zavolajte klientovi; číslo sa dá kliknúť). „Potvrdiť“ potvrdí daný tréning hneď (pri opakovanom sa opýta, či len tento, alebo aj budúce). Pri takých tréningoch sa hore zobrazí aj výstraha. <b>Chýba tréner</b> ukazuje tréningy, ktoré ešte potrebujú trénera. <b>Konflikty</b> hľadá prekrývajúce sa tréningy trénera. ' + (admin ? '<b>Jeden tréner</b> ukáže tréningy Vertigo vybraného trénera (hodiny a zoznam) a ' : '<b>Moje tréningy</b> a ') + '<b>Súkromné</b> sú zoznamy po mesiacoch' + (admin ? '' : ' (len vaše)') + '. <b>Vyťaženosť</b> ukazuje počet ľudí v telocvični po hodinách.</p>' +
       (admin ? '<p>Recepcia a majiteľ vidia aj <b>Prehľad</b> (hodiny a export do CSV), <b>Všetci tréneri</b> (tréningy Vertigo všetkých trénerov, majiteľ tu značí platby) a <b>Zmeny</b> (kto čo zmenil: samostatne zmeny trénerov, recepcie, majiteľa a tímu; červené je spätná zmena po začiatku tréningu).</p>' : '')]);
     if(admin) S.push(['Tím', false, '<p>V záložke <b>Tím</b> sa pridávajú a upravujú ľudia, ich úloha (majiteľ, recepcia, tréner) a prístup. Zmena prístupu platí hneď.</p>']);
     S.push(['Obnoviť', false,
@@ -4753,9 +4793,32 @@
     wrap.innerHTML = confirmSections(confirmItems(), true) || '<div class="agenda-empty">Všetky predbežné tréningy sú potvrdené.</div>';
     wireConfirmRows(wrap);
   }
+  // Potvrdiť on a repeating training: "just this" or "this and the later ones that are still Predbežné" (only ones that have not happened yet)
+  function seriesConfirmSet(s){
+    if(!s.seriesId) return [s];
+    return sessions.filter(function(x){ return x.seriesId === s.seriesId && x.date >= s.date && x.status === 'tentative' && !x._archived && (x.id === s.id || (!hasEnded(x) && canQuickConfirm(x))); });
+  }
+  function confirmSeries(s){
+    var list = seriesConfirmSet(s), before = Object.assign({}, s);
+    list.forEach(function(x){ x.status = 'confirmed'; stampEdited(x); });
+    logChange('edited', s, {changes:diffSession(before, Object.assign({}, s)), count:list.length});
+    track('confirm_quick_series');
+    saveState(); renderAll(); refreshConfirmDialog();
+    toast('Potvrdených: ' + list.length + ' ✓');
+  }
   function quickConfirm(id, cancel){
     var s = sessions.filter(function(x){ return x.id === id; })[0]; if(!s || s.status !== 'tentative') return;
     if(isTrainerRole() && (cancel || !canQuickConfirm(s))) return;
+    if(!cancel && s.seriesId){
+      var set = seriesConfirmSet(s);
+      if(set.length > 1){
+        askScope('Potvrdiť tréning', {t:'Len tento tréning', sub:'Ostatné ostanú predbežné'}, {t:'Tento a budúce tréningy', sub:'Potvrdí ' + set.length + ' ' + trWord(set.length)}, function(){ quickConfirm1(s, false); }, function(){ confirmSeries(s); }, false);
+        return;
+      }
+    }
+    quickConfirm1(s, cancel);
+  }
+  function quickConfirm1(s, cancel){
     var before = Object.assign({}, s);
     s.status = cancel ? 'cancelled' : 'confirmed'; stampEdited(s);
     if(cancel) logChange('cancelled', s, {wasCompleted:false}); else logChange('edited', s, {changes:diffSession(before, s)});
