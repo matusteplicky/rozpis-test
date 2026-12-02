@@ -351,6 +351,19 @@
     .cal-nav{ gap:8px; }
     .cal-nav .cal-date-label{ flex:1 1 auto; text-align:center; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   }
+  /* Phone: arrows + the 7 days sit in one pinned block (moved there by script), one week at a time, no Deň/Týždeň/Mesiac, no zoom */
+  .ph-pin{ display:none; }
+  @media (max-width:820px){
+    .ph-pin{ display:flex; flex-direction:column; gap:8px; position:sticky; top:0; z-index:7; background:var(--surface); margin:-16px -16px 0; padding:10px 14px 8px; box-shadow:0 1px 0 var(--border-soft); border-radius:var(--radius) var(--radius) 0 0; }
+    .ph-pin .cal-nav{ flex-wrap:nowrap; }
+    .ph-pin .cal-nav .tabs{ display:none; }
+    .ph-pin .week-strip{ gap:4px; overflow:visible; padding-bottom:0; }
+    .ph-pin .day-btn, .ph-pin .day-btn.today, .ph-pin .day-btn.active.today{ flex:1 1 0; min-width:0; padding:6px 0 7px; }
+    #zoomToggle, #fullDayBtn{ display:none; }
+    .agenda-step{ width:100%; justify-content:center; min-height:46px; font-size:14px; font-weight:700; }
+    body.focus #phPin{ padding-top:52px; }
+    body.focus #phPin #weekStrip{ display:none; }
+  }
   /* Phone list: one block per day (header, stripes, today framed like in the wide calendar) */
   .agenda-list{ gap:6px; }
   .agenda-daygrp{ display:flex; flex-direction:column; gap:6px; padding:8px; border-radius:12px; border:2px solid transparent; }
@@ -644,9 +657,11 @@
   <!-- CALENDAR VIEW -->
   <section class="view" id="view-calendar">
     <div class="card" style="display:flex; flex-direction:column; gap:14px;">
+      <div class="ph-pin" id="phPin"></div>
       <div class="cal-sticky" id="calSticky">
       <div class="cal-toolbar">
-        <div class="cal-nav">
+        <span id="navHome" hidden></span>
+        <div class="cal-nav" id="calNav">
           <button class="btn btn-sm" id="prevDay">&larr;</button>
           <div class="cal-date-label" id="calDateLabel">&nbsp;</div>
           <span class="scope-badge" id="scopeBadge" hidden></span>
@@ -676,6 +691,7 @@
         <input id="calSearch" type="search" placeholder="Hľadať klienta, trénera, značku…  ( / )" autocomplete="off" aria-label="Hľadať v tréningoch">
         <label class="check-field" id="searchPastWrap" hidden><input type="checkbox" id="searchPast"> aj minulé</label>
       </div>
+      <span id="stripHome" hidden></span>
       <div class="week-strip" id="weekStrip"></div>
       <div class="cal-view-opts">
         <div class="subtabs" id="zoomToggle" title="Šírka hodiny v kalendári">
@@ -1407,6 +1423,7 @@
     return d.getDate()+'.'+(d.getMonth()+1)+'.'+d.getFullYear();
   }
   // "23.–29. nov 2026", "30. nov – 6. dec 2026": on the phone the week label says which week it is, so the arrows visibly change something
+  function isPhoneList(){ return window.matchMedia('(max-width:820px)').matches; }
   function weekRangeLabel(start){
     var a = new Date(start), b = new Date(start); b.setDate(b.getDate() + 6);
     var ma = MONTH_ABBR[a.getMonth()], mb = MONTH_ABBR[b.getMonth()];
@@ -1733,11 +1750,32 @@
   });
 
   // The hour row pins directly below the pinned navigation, so it needs that block's height (it changes when the toolbar wraps).
+  // On a phone the arrows and the 7 days are moved into #phPin (pinned), and that block's height is what the scroll targets must clear.
   (function(){
     var nav = document.getElementById('calSticky'); if(!nav) return;
-    function sync(){ var h = getComputedStyle(nav).position === 'sticky' ? Math.round(nav.getBoundingClientRect().height) : 0; document.documentElement.style.setProperty('--cal-sticky-h', h + 'px'); }
-    if(window.ResizeObserver) new ResizeObserver(sync).observe(nav);
-    window.addEventListener('resize', sync); sync();
+    var pin = document.getElementById('phPin'), calNav = document.getElementById('calNav'), strip = document.getElementById('weekStrip'), navHome = document.getElementById('navHome'), stripHome = document.getElementById('stripHome');
+    var mq = window.matchMedia('(max-width:820px)');
+    function place(){
+      if(mq.matches){ if(calNav.parentNode !== pin){ pin.appendChild(calNav); pin.appendChild(strip); } }
+      else if(calNav.parentNode === pin){ navHome.parentNode.insertBefore(calNav, navHome.nextSibling); stripHome.parentNode.insertBefore(strip, stripHome.nextSibling); }
+    }
+    function sync(){ var h = mq.matches ? Math.round(pin.getBoundingClientRect().height) : (getComputedStyle(nav).position === 'sticky' ? Math.round(nav.getBoundingClientRect().height) : 0); document.documentElement.style.setProperty('--cal-sticky-h', h + 'px'); }
+    place(); 
+    if(window.ResizeObserver){ var ro = new ResizeObserver(sync); ro.observe(nav); ro.observe(pin); }
+    window.addEventListener('resize', sync);
+    var onMq = function(){ place(); sync(); try{ if(typeof renderCalendar === 'function' && me) renderCalendar(); }catch(e){} };
+    if(mq.addEventListener) mq.addEventListener('change', onMq); else if(mq.addListener) mq.addListener(onMq);
+    sync();
+    // the day that is at the top of the list gets the highlight in the pinned row (display only: the chosen day itself does not change)
+    var raf = 0;
+    function spy(){
+      raf = 0; if(!mq.matches) return;
+      var groups = document.querySelectorAll('#agendaList .agenda-daygrp[data-d]'); if(!groups.length) return;
+      var limit = pin.getBoundingClientRect().bottom + 24, cur = selectedDate;
+      if(groups[0].getBoundingClientRect().top <= limit){ cur = groups[0].dataset.d; for(var k = 1; k < groups.length; k++){ if(groups[k].getBoundingClientRect().top <= limit) cur = groups[k].dataset.d; else break; } }
+      strip.querySelectorAll('.day-btn').forEach(function(b){ b.classList.toggle('active', b.dataset.d === cur); });
+    }
+    window.addEventListener('scroll', function(){ if(!raf) raf = requestAnimationFrame(spy); }, {passive:true});
   })();
   // ---- the visible hours: from half an hour before the first training of the week to half an hour after the last one ----
   // Each hour has a fixed comfortable width (zoom setting), so names stay readable; when that is wider than the screen the grid scrolls
@@ -1826,7 +1864,7 @@
       var iso = isoOf(d);
       var count = visibleSessionsOnDate(iso).filter(function(s){return s.status!=='cancelled';}).length;
       var btn = document.createElement('button');
-      btn.className = 'day-btn'+(iso===selectedDate?' active':'')+(iso===TODAY?' today':'');
+      btn.className = 'day-btn'+(iso===selectedDate?' active':'')+(iso===TODAY?' today':''); btn.dataset.d = iso;
       btn.innerHTML = '<span class="dow">'+weekdayShort(d)+'</span><span class="dom">'+d.getDate()+'</span>'+(count?'<span class="dot"></span>':'');
       (function(iso){ btn.addEventListener('click', function(){ selectedDate=iso; pendingScroll = {date:iso, smooth:true}; renderCalendar(); }); })(iso);   // the clicked day scrolls into view, as with Dnes
       wrap.appendChild(btn);
@@ -1879,6 +1917,7 @@
 
   function renderCalendar(){
     progUntil = Date.now() + 500;   // layout changes below may move the scroll position: not the person's doing
+    if(isPhoneList() && viewMode !== 'week'){ viewMode = 'week'; syncModeButtons(); }   // the phone always shows one week
     archiveForCalendar();
     hidePreview();
     runAutoComplete();
@@ -1886,7 +1925,7 @@
     updateConfirmUI(); updateOpenUI();
     renderSearchResults();
     updateScopeUI();
-    document.getElementById('calDateLabel').textContent = viewMode==='day' ? fmtDateLabel(selectedDate) : (viewMode==='week' && window.matchMedia('(max-width:820px)').matches) ? weekRangeLabel(startOfWeek(selectedDate)) : monthLabel(viewMode==='month' ? new Date(selectedDate+'T00:00:00') : startOfWeek(selectedDate));
+    document.getElementById('calDateLabel').textContent = viewMode==='day' ? fmtDateLabel(selectedDate) : (viewMode==='week' && isPhoneList()) ? weekRangeLabel(startOfWeek(selectedDate)) : monthLabel(viewMode==='month' ? new Date(selectedDate+'T00:00:00') : startOfWeek(selectedDate));
     renderWeekStrip();
     document.getElementById('weekStrip').style.display = viewMode==='month' ? 'none' : '';   // a month is not picked day by day
 
@@ -1992,7 +2031,9 @@
       blocksOnDate(d).forEach(function(b){ items.push({kind:'block', date:d, sortMin:blockStartMin(b), data:b}); });
     });
     items.sort(function(a,b){ return a.date===b.date ? a.sortMin-b.sortMin : a.date.localeCompare(b.date); });
-    if(items.length===0){ wrap.innerHTML = '<div class="agenda-empty">'+(legendFilter ? 'Nič v skupine „'+esc(legendFilter)+'“. Zrušíte to ďalším klepnutím na farbu hore.' : 'Nič naplánované. Klepnutím na „+ Pridať tréning“ vytvorte nový.')+'</div>'; return; }
+    var stepPrev = viewMode === 'week' ? '<button type="button" class="btn agenda-step" data-step="-1">‹ Predošlý týždeň</button>' : '', stepNext = viewMode === 'week' ? '<button type="button" class="btn agenda-step" data-step="1">Ďalší týždeň ›</button>' : '';
+    function wireSteps(){ wrap.querySelectorAll('.agenda-step').forEach(function(b){ b.addEventListener('click', function(){ document.getElementById(b.dataset.step === '1' ? 'nextDay' : 'prevDay').click(); }); }); }
+    if(items.length===0){ wrap.innerHTML = stepPrev+'<div class="agenda-empty">'+(legendFilter ? 'Nič v skupine „'+esc(legendFilter)+'“. Zrušíte to ďalším klepnutím na farbu hore.' : 'Nič naplánované. Klepnutím na „+ Pridať tréning“ vytvorte nový.')+'</div>'+stepNext; wireSteps(); return; }
     var itemHtml = items.map(function(it){
       if(it.kind==='block'){
         var b = it.data;
@@ -2022,12 +2063,13 @@
     });
     var todayIso = isoOf(new Date()), byDate = {}, gi = 0;
     items.forEach(function(it, i){ (byDate[it.date] = byDate[it.date] || []).push(itemHtml[i]); });
-    wrap.innerHTML = dates.map(function(d){
+    wrap.innerHTML = stepPrev + dates.map(function(d){
       var rows = byDate[d]; if(!rows && viewMode === 'month') return '';   // a month skips empty days; a week or day shows them as "—"
       var isToday = d === todayIso;
       return '<div class="agenda-daygrp'+((gi++ % 2) ? ' alt' : '')+(isToday ? ' today' : '')+(rows ? '' : ' empty')+'" data-d="'+d+'"><div class="agenda-day"><span>'+esc(fmtReportDate(d))+'</span>'+(isToday ? '<span class="ad-today">Dnes</span>' : '')+'</div>'+
         (rows ? rows.join('') : '<span class="agenda-none">—</span>')+'</div>';
-    }).join('');
+    }).join('') + stepNext;
+    wireSteps();
     wrap.querySelectorAll('.agenda-item[data-id]').forEach(function(it){
       it.addEventListener('click', function(){ openModal(it.dataset.id); });
     });
@@ -2106,8 +2148,8 @@
   document.addEventListener('visibilitychange', function(){ if(me && !document.hidden){ drawNow(); followNow(); updateChips(); updateNowBtn(); } });
 
   window.addEventListener('scroll', function(){ if(viewMode === 'month' && !chipRaf) chipRaf = requestAnimationFrame(function(){ chipRaf = 0; updateChips(); }); }, {passive:true});
-  document.getElementById('prevDay').addEventListener('click', function(){ if(viewMode==='month') stepMonth(-1); else selectedDate = addDays(selectedDate, viewMode==='week'?-7:-1); renderCalendar(); });
-  document.getElementById('nextDay').addEventListener('click', function(){ if(viewMode==='month') stepMonth(1); else selectedDate = addDays(selectedDate, viewMode==='week'?7:1); renderCalendar(); });
+  document.getElementById('prevDay').addEventListener('click', function(){ if(viewMode==='month') stepMonth(-1); else selectedDate = addDays(selectedDate, viewMode==='week'?-7:-1); if(viewMode!=='month' && isPhoneList()) pendingScroll = {date:isoOf(startOfWeek(selectedDate)), smooth:true}; renderCalendar(); });
+  document.getElementById('nextDay').addEventListener('click', function(){ if(viewMode==='month') stepMonth(1); else selectedDate = addDays(selectedDate, viewMode==='week'?7:1); if(viewMode!=='month' && isPhoneList()) pendingScroll = {date:isoOf(startOfWeek(selectedDate)), smooth:true}; renderCalendar(); });
   document.getElementById('todayBtn').addEventListener('click', function(){ selectedDate = isoOf(new Date()); following = true; pendingScroll = {date:selectedDate, smooth:true}; renderCalendar(); });   // every view: bring today's row (or, on a phone, its first list entry) into view
   document.getElementById('addSessionBtn').addEventListener('click', function(){ openModal(null, {date:selectedDate, start:'16:00', durationMin:60}); });
 
@@ -3880,7 +3922,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-12-02-launch-35', serverBuild = '?';
+  var PAGE_BUILD = '2026-12-02-launch-36', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
@@ -4658,7 +4700,7 @@
   document.addEventListener('visibilitychange', function(){ if(document.visibilityState === 'hidden') usageFlush(); });
   var TRACK_CLICKS = [['#addSessionBtn','add_training_button'], ['#addBlockBtn','add_block'], ['#onlyMineBtn','only_mine'], ['#fullDayBtn','full_day'],
     ['#refreshBtn','refresh_data'], ['#userMenuBtn','user_menu'], ['#calBtn','my_calendar'], ['#helpBtn','help_open'], ['#exportBtn','export_csv'],
-    ['#modeDay','view_day'], ['#modeWeek','view_week'], ['#modeMonth','view_month'], ['#prevDay','nav_prev'], ['#nextDay','nav_next'], ['#todayBtn','nav_today'], ['#nowBtn','now_jump'], ['.edge-chip','edge_chip'],
+    ['#modeDay','view_day'], ['#modeWeek','view_week'], ['#modeMonth','view_month'], ['#prevDay','nav_prev'], ['#nextDay','nav_next'], ['#todayBtn','nav_today'], ['.agenda-step','nav_week_btn'], ['#nowBtn','now_jump'], ['.edge-chip','edge_chip'],
     ['#signOutBtn','sign_out'], ['#signOutAllBtn','sign_out_all'], ['#calGoogle','cal_add_google'], ['#calApple','cal_add_apple'], ['[data-cal=copy]','cal_copy'], ['#calRotate','cal_rotate'],
     ['#closeBtn2','modal_close_bottom'], ['#scopeDlgOne','dlg_scope_one'], ['#scopeDlgAll','dlg_scope_future'], ['#scopeJust','edit_scope_one'], ['#scopeFuture','edit_scope_future'], ['.hp-open','preview_open_form'], ['.day-btn','pick_day']];
   document.addEventListener('click', function(e){
