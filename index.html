@@ -381,6 +381,28 @@
     .cal-row2{ gap:8px; }
     #onlyMineBtn{ order:1; } .filter-btn{ order:2; } .cal-view-opts{ order:3; margin-left:0; } #clientScopeToggle{ order:4; flex:1 1 100%; } .cal-search{ order:5; flex:1 1 100%; }
   }
+
+  /* Reporty on a phone: first a list of reports to choose from (with counts), then the report with a "‹ Reporty" bar */
+  .rep-chooser, .rep-back{ display:none; }
+  .rep-pick{ font-size:18px; font-weight:800; margin:0 4px; }
+  .rep-grp{ font-size:12px; font-weight:800; letter-spacing:.06em; text-transform:uppercase; color:var(--ink-dim); margin:14px 4px 6px; }
+  .rep-grp:first-of-type{ margin-top:2px; }
+  .rep-card{ display:flex; align-items:center; gap:12px; width:100%; text-align:left; background:var(--surface); border:1px solid var(--border-soft); border-radius:12px; padding:13px 14px; margin-bottom:8px; cursor:pointer; color:var(--ink); font:inherit; }
+  .rep-card .rc-main{ flex:1; min-width:0; }
+  .rep-card .rc-t{ font-size:15px; font-weight:700; }
+  .rep-card .rc-d{ font-size:12.5px; color:var(--ink-dim); margin-top:2px; }
+  .rep-card .rc-n{ min-width:26px; height:26px; padding:0 8px; border-radius:999px; display:inline-flex; align-items:center; justify-content:center; font-size:13px; font-weight:800; background:var(--surface-2); color:var(--ink-dim); flex:none; }
+  .rep-card.hot{ border-color:var(--danger); }
+  .rep-card.hot .rc-n{ background:var(--danger); color:#fff; }
+  .rep-card .rc-go{ color:var(--ink-faint); font-size:20px; flex:none; }
+  .rep-back{ align-items:center; gap:10px; width:100%; text-align:left; background:var(--surface-2); border:1px solid var(--border-soft); border-radius:10px; padding:11px 14px; font:inherit; font-size:14px; font-weight:800; color:var(--accent); cursor:pointer; }
+  .rep-back-name{ color:var(--ink); font-weight:700; margin-left:auto; }
+  @media (max-width:700px){
+    #view-reports.rep-choose .rep-chooser{ display:block; }
+    #view-reports.rep-choose .rep-bar, #view-reports.rep-choose .rep-filters, #view-reports.rep-choose .subview{ display:none !important; }
+    #view-reports:not(.rep-choose) .rep-back{ display:flex; }
+    #reportSubtabs{ display:none !important; }
+  }
   /* Phone: arrows + the 7 days sit in one pinned block (moved there by script), one week at a time, no Deň/Týždeň/Mesiac, no zoom */
   .ph-pin{ display:none; }
   @media (max-width:820px){
@@ -760,6 +782,8 @@
 
   <section class="view" id="view-reports" hidden>
     <div class="card" style="display:flex; flex-direction:column; gap:16px;">
+      <div class="rep-chooser" id="repChooser"></div>
+      <button class="rep-back" id="repBack" type="button" aria-label="Späť na zoznam reportov">‹ Reporty<span class="rep-back-name" id="repBackName"></span></button>
       <div class="rep-bar">
         <button class="btn btn-sm" type="button" id="repFilterToggle" aria-expanded="false" aria-controls="repFilters">Filtre ▾</button>
         <span class="rep-sum" id="repFilterSummary"></span>
@@ -1653,11 +1677,11 @@
     document.getElementById('userMenuWho').textContent = trainerName(currentTrainerId) + ' · ' + roleTxt;
     el.classList.remove('keep');
     if(isOwnerRole()){
-      el.innerHTML = '&#128275; <span><b>Majiteľ &mdash; '+name+'</b></span>';
+      el.innerHTML = '<span><b>Majiteľ &mdash; '+name+'</b></span>';
     } else if(isAdminOrOwnerRole()){
-      el.innerHTML = '&#128275; <span><b>Recepcia &mdash; '+name+'</b></span>';
+      el.innerHTML = '<span><b>Recepcia &mdash; '+name+'</b></span>';
     } else {
-      el.innerHTML = '&#128274; <span><b>Tréner &mdash; '+name+'</b>. Môžete upravovať svoje budúce tréningy, pridávať nové a pripojiť sa k tréningom, ktorým chýba tréner.'+(isPrivateOnlyViewer()?' Externý tréner: ostatné tréningy vidíte len ako „Tréning“ s počtom osôb.':'')+'</span>';
+      el.innerHTML = '<span><b>Tréner &mdash; '+name+'</b>. Môžete upravovať svoje budúce tréningy, pridávať nové a pripojiť sa k tréningom, ktorým chýba tréner.'+(isPrivateOnlyViewer()?' Externý tréner: ostatné tréningy vidíte len ako „Tréning“ s počtom osôb.':'')+'</span>';
     }
   }
   function applyRoleUI(){
@@ -1672,6 +1696,7 @@
     var subtabButtons = document.querySelectorAll('#reportSubtabs .subtab');
     document.querySelector('#reportSubtabs [data-sub=bytrainer]').textContent = t ? 'Moje tréningy' : 'Jeden tréner';
     subtabButtons.forEach(function(btn){ btn.hidden = (t && restrictedSubs[btn.dataset.sub]) || (btn.dataset.sub==='archive' && !isOwnerRole()); });
+    if(typeof drawRepChooser === 'function') drawRepChooser();
 
     var activeBtn = document.querySelector('#reportSubtabs .subtab.active');
     if(!activeBtn || activeBtn.hidden){
@@ -3164,8 +3189,52 @@
   document.getElementById('reportSubtabs').addEventListener('click', function(e){
     var btn = e.target.closest('.subtab'); if(!btn) return;
     document.querySelectorAll('#reportSubtabs .subtab').forEach(function(b){ b.classList.toggle('active', b===btn); });
+    setRepOpen(true, btn.textContent.replace(/\d+\s*$/, '').trim()); window.scrollTo(0, 0);
     ['confirm','missing','conflicts','summary','vertigo','private','bytrainer','load','activity','archive'].forEach(function(k){ document.getElementById('sub-'+k).hidden = (k!==btn.dataset.sub); });
   });
+
+
+  // ---- Reporty on a phone: the list of reports to choose from ----
+  var REP_INFO = {
+    confirm:['Na potvrdenie','Predbežné tréningy, ktoré treba potvrdiť','a'], missing:['Chýba tréner','Tréningy, ktorým chýba tréner','a'], conflicts:['Konflikty','Trénerovi sa prekrývajú dva tréningy','a'],
+    summary:['Prehľad','Hodiny podľa trénera','b'], vertigo:['Všetci tréneri','Tréningy Vertigo všetkých trénerov','b'], bytrainer:['Jeden tréner','Hodiny a zoznam jedného trénera','b'], load:['Vyťaženosť','Koľko ľudí je v telocvični v ktorú hodinu','b'],
+    private:['Súkromné','Súkromné tréningy po mesiacoch','c'], activity:['Zmeny','Kto v rozpise niečo zmenil','c'], archive:['Archív','Archivované mesiace','c']
+  };
+  var REP_GROUPS = {a:'Treba riešiť', b:'Prehľady', c:'Ostatné'};
+  function repCount(k){
+    if(k === 'confirm'){ var it = confirmItems(), urgent = it.late.length + it.red.length + it.soon.length; return {n:urgent + it.later.length + it.old.length, hot:urgent > 0}; }
+    if(k === 'missing'){ var m = filteredMonthSessions().filter(isMissing); return {n:m.length, hot:m.some(function(x){ return !hasEnded(x); })}; }
+    if(k === 'conflicts'){ var c = conflictPairs().length; return {n:c, hot:c > 0}; }
+    return null;
+  }
+  function drawRepChooser(){
+    var box = document.getElementById('repChooser'); if(!box) return;
+    var html = '';
+    ['a','b','c'].forEach(function(g){
+      var cards = '';
+      Object.keys(REP_INFO).forEach(function(k){
+        if(REP_INFO[k][2] !== g) return;
+        var btn = document.querySelector('#reportSubtabs [data-sub="'+k+'"]'); if(!btn || btn.hidden) return;
+        var title = k === 'bytrainer' ? btn.textContent : REP_INFO[k][0], desc = REP_INFO[k][1];
+        if(k === 'bytrainer' && isTrainerRole()) desc = 'Vaše tréningy a hodiny';
+        var c = repCount(k);
+        cards += '<button type="button" class="rep-card'+(c && c.hot ? ' hot' : '')+'" data-sub="'+k+'"><span class="rc-main"><div class="rc-t">'+esc(title)+'</div><div class="rc-d">'+esc(c && !c.n ? 'Nič na riešenie ✓' : desc)+'</div></span>'+
+          (c ? '<span class="rc-n">'+(c.n || '✓')+'</span>' : '')+'<span class="rc-go">›</span></button>';
+      });
+      if(cards) html += '<div class="rep-grp">'+REP_GROUPS[g]+'</div>' + cards;
+    });
+    box.innerHTML = '<div class="rep-pick">Vyberte report</div>' + html;
+  }
+  document.getElementById('repChooser').addEventListener('click', function(e){
+    var card = e.target.closest('.rep-card'); if(!card) return;
+    var btn = document.querySelector('#reportSubtabs [data-sub="'+card.dataset.sub+'"]'); if(btn) btn.click();
+  });
+  function setRepOpen(open, name){
+    var v = document.getElementById('view-reports'); v.classList.toggle('rep-choose', !open);
+    if(open) document.getElementById('repBackName').textContent = name || '';
+  }
+  document.getElementById('repBack').addEventListener('click', function(){ setRepOpen(false); drawRepChooser(); window.scrollTo(0, 0); });
+  document.getElementById('view-reports').classList.add('rep-choose');
 
   var reportTagFilters = [];
   function addTagFilter(){
@@ -3308,7 +3377,7 @@
     reportTagFilters.length = 0; renderTagChips(); drawAll();
   });
 
-  function drawAll(){ updateRepFilterUI(); if(archiveForReports()) return; drawSummary(); drawConfirm(); drawMissing(); drawByTrainer(); drawConflicts(); drawPrivate(); drawVertigo(); drawActivity(); drawLoad(); }
+  function drawAll(){ updateRepFilterUI(); drawRepChooser(); if(archiveForReports()) return; drawSummary(); drawConfirm(); drawMissing(); drawByTrainer(); drawConflicts(); drawPrivate(); drawVertigo(); drawActivity(); drawLoad(); }
 
   // A cell starting with = + - @ is executed as a formula when the CSV is opened in Excel/Sheets — prefix it so it stays plain text.
   function csvEscape(v){ v=String(v==null?'':v); if(/^[=+\-@\t\r]/.test(v)) v = "'"+v; return /[";\r\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }   // fields are separated by ";" (see the export), so a comma needs no quoting
@@ -3803,7 +3872,7 @@
     wrap.querySelectorAll('.agenda-item[data-id]').forEach(function(it){ it.addEventListener('click', function(){ openModal(it.dataset.id); }); });
   }
 
-  function drawConflicts(){
+  function conflictPairs(){
     var monthSessions = filteredMonthSessions().filter(function(s){ return s.status!=='cancelled'; });
     var pairs = [];
     for(var i=0;i<monthSessions.length;i++){
@@ -3816,6 +3885,10 @@
       }
     }
     pairs.sort(function(x,y){ return x.a.date===y.a.date ? toMin(x.a.start)-toMin(y.a.start) : x.a.date.localeCompare(y.a.date); });
+    return pairs;
+  }
+  function drawConflicts(){
+    var pairs = conflictPairs();
     var wrap = document.getElementById('conflictsList');
     var lastDate = null;
     wrap.innerHTML = pairs.length ? pairs.map(function(p){
@@ -3971,7 +4044,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-12-02-launch-38', serverBuild = '?';
+  var PAGE_BUILD = '2026-12-02-launch-40', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
