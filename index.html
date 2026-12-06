@@ -569,11 +569,11 @@
   .stmt-title{ font-size:16px; font-weight:700; margin:6px 0 2px; }
   .stmt-meta{ font-size:12px; color:var(--ink-dim); margin:0 0 10px; }
   .stmt-sec{ margin-top:16px; }
-  .stmt-sec h3{ font-size:13.5px; margin:0 0 6px; }
+  .stmt-sec h3{ font-family:inherit; font-size:13.5px; margin:0 0 6px; }
   table.stmt{ width:100%; border-collapse:collapse; font-size:13px; }
   table.stmt td{ padding:5px 8px; border-bottom:1px solid var(--border-soft); vertical-align:top; }
   table.stmt tr.d td{ background:var(--surface-2); font-weight:700; }
-  table.stmt td.num{ text-align:right; font-family:'IBM Plex Mono'; white-space:nowrap; }
+  table.stmt td.num{ text-align:right; font-family:inherit; font-variant-numeric:tabular-nums; white-space:nowrap; }
   table.stmt tr.t td{ font-weight:700; border-top:2px solid var(--border); border-bottom:none; }
   table.stmt small{ color:var(--ink-dim); }
   .stmt-note{ font-size:12px; color:var(--ink-dim); margin-top:12px; }
@@ -2790,10 +2790,6 @@
         saveState(); closeModal(); renderAll();
       }, 'Vymazať tréning'));
       editArea.appendChild(tDel);
-      var delHint = document.createElement('span');
-      delHint.style.cssText = 'font-size:11.5px; color:var(--ink-dim);';
-      delHint.textContent = 'Zadali ste ho vy, preto ho môžete vymazať do ' + TRAINER_DELETE_HOURS + ' hodín od vytvorenia.';
-      editArea.appendChild(delHint);
     }
     if(s && isTrainerRole() && mode==='full' && !canTrainerToggleCancel(s)){
       var hint = document.createElement('span');
@@ -5039,6 +5035,7 @@
       '<p>Tlačidlo <b>Môj kalendár</b> vám dá odkaz, vďaka ktorému uvidíte svoje tréningy v Google alebo Apple Kalendári (aj v telefóne). Odkaz je súkromný — nezdieľajte ho.</p>']);
     S.push(['Reporty', false,
       '<p><b>Na potvrdenie</b> ukazuje predbežné tréningy, ktoré treba potvrdiť (zavolajte klientovi; číslo sa dá kliknúť). „Potvrdiť“ potvrdí daný tréning hneď (pri opakovanom sa opýta, či len tento, alebo aj budúce). Pri takých tréningoch sa hore zobrazí aj výstraha. <b>Chýba tréner</b> ukazuje tréningy, ktoré ešte potrebujú trénera. <b>Konflikty</b> hľadá prekrývajúce sa tréningy trénera. ' + (admin ? '<b>Jeden tréner</b> ukáže tréningy Vertigo vybraného trénera (hodiny a zoznam) a ' : '<b>Moje tréningy</b> a ') + '<b>Súkromné</b> sú zoznamy po mesiacoch' + (admin ? '' : ' (len vaše)') + '. <b>Vyťaženosť</b> ukazuje počet ľudí v telocvični po hodinách. <b>Výkaz</b> zobrazí odtrénované hodiny trénera za mesiac po dňoch (na faktúru); dá sa stiahnuť ako CSV alebo vytlačiť či uložiť ako PDF.</p>' +
+      '<p><b>Výkaz</b> je mesačný výkaz odtrénovaných hodín, z ktorého sa dá spraviť faktúra. ' + (admin ? 'Vyberte trénera a mesiac (predvolene minulý). ' : 'Vyberte mesiac (predvolene minulý) — vidíte vždy len svoje tréningy. ') + 'Počítajú sa <b>len tréningy, ktoré už skončili</b>; predbežné, zrušené a ešte neodohrané sa nezapočítajú (pod výkazom je poznámka, koľko ich ostalo bokom). Hodiny sú presné (2 h 15 min = 2,25) a zoradené po dňoch. <b>Tréningy Vertigo a súkromné sú oddelené</b> a nesčítavajú sa — súkromné platí klient priamo vám. Tlačidlom <b>Stiahnuť CSV</b> dostanete súbor do tabuľky, tlačidlom <b>Tlačiť / uložiť ako PDF</b> vytlačíte výkaz, alebo ho vo výbere tlačiarne uložíte ako PDF. Ak tréning vo výkaze chýba, skontrolujte, či je potvrdený a či už skončil.</p>' +
       (admin ? '<p>Recepcia a majiteľ vidia aj <b>Prehľad</b> (hodiny a export do CSV), <b>Všetci tréneri</b> (tréningy Vertigo všetkých trénerov, majiteľ tu značí platby) a <b>Zmeny</b> (kto čo zmenil: samostatne zmeny trénerov, recepcie, majiteľa a tímu; červené je spätná zmena po začiatku tréningu).</p>' : '')]);
     if(admin) S.push(['Tím', false, '<p>V záložke <b>Tím</b> sa pridávajú a upravujú ľudia, ich úloha (majiteľ, recepcia, tréner) a prístup. Zmena prístupu platí hneď.</p>']);
     S.push(['Obnoviť', false,
