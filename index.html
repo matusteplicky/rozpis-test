@@ -565,6 +565,27 @@
   .subtabs{ display:flex; gap:4px; background:var(--surface-2); border:1px solid var(--border-soft); border-radius:9px; padding:3px; align-self:flex-start; flex-wrap:wrap; }
   .subtab.has-beta::after{ content:"Beta"; font-size:9px; font-weight:800; letter-spacing:.04em; text-transform:uppercase; color:var(--warning); border:1px solid currentColor; border-radius:4px; padding:0 3px; margin-left:5px; vertical-align:2px; }
   .beta-note{ font-size:11.5px; color:var(--ink-dim); margin:0 0 10px; }
+  #view-reports.rep-stmt .rep-bar, #view-reports.rep-stmt .rep-filters{ display:none !important; }
+  .stmt-title{ font-size:16px; font-weight:700; margin:6px 0 2px; }
+  .stmt-meta{ font-size:12px; color:var(--ink-dim); margin:0 0 10px; }
+  .stmt-sec{ margin-top:16px; }
+  .stmt-sec h3{ font-size:13.5px; margin:0 0 6px; }
+  table.stmt{ width:100%; border-collapse:collapse; font-size:13px; }
+  table.stmt td{ padding:5px 8px; border-bottom:1px solid var(--border-soft); vertical-align:top; }
+  table.stmt tr.d td{ background:var(--surface-2); font-weight:700; }
+  table.stmt td.num{ text-align:right; font-family:'IBM Plex Mono'; white-space:nowrap; }
+  table.stmt tr.t td{ font-weight:700; border-top:2px solid var(--border); border-bottom:none; }
+  table.stmt small{ color:var(--ink-dim); }
+  .stmt-note{ font-size:12px; color:var(--ink-dim); margin-top:12px; }
+  #stmtPrint{ display:none; }
+  @media print{
+    body.print-stmt > *:not(#stmtPrint){ display:none !important; }
+    body.print-stmt > #stmtPrint{ display:block !important; padding:0; }
+    body.print-stmt, #stmtPrint, #stmtPrint *{ background:#fff !important; color:#000 !important; }
+    #stmtPrint table.stmt td{ border-bottom:1px solid #bbb; }
+    #stmtPrint table.stmt tr.d td{ background:#eee !important; }
+    #stmtPrint .stmt-title{ font-size:18px; }
+  }
   .subtab{ border:none; background:transparent; color:var(--ink-dim); font-size:12.5px; font-weight:600; padding:6px 12px; border-radius:6px; cursor:pointer; }
   .subtab.active{ background:var(--accent); color:var(--accent-ink); }
   .subtab.subtab-urgent{ color:var(--danger); }
@@ -829,6 +850,7 @@
         <button class="subtab" data-sub="summary">Prehľad</button>
         <button class="subtab" data-sub="vertigo">Všetci tréneri</button>
         <button class="subtab" data-sub="bytrainer">Jeden tréner</button>
+        <button class="subtab has-beta" data-sub="statement">Výkaz</button>
         <button class="subtab has-beta" data-sub="private">Súkromné</button>
         <button class="subtab has-beta" data-sub="load">Vyťaženosť</button>
         <button class="subtab" data-sub="activity">Zmeny</button>
@@ -926,6 +948,18 @@
         </div>
         <p class="desk-only" style="font-size:11.5px; color:var(--ink-dim); margin:0 0 10px;">Počet osôb v telocvični v danej hodine (všetky tréningy Vertigo aj súkromné, bez zrušených). Ak počet osôb nie je zadaný, počíta sa 1. Čísla slúžia len na odhad vyťaženosti; nič iné sa z nich nepočíta. Nezávisí od filtrov vyššie.</p>
         <div id="loadGrid" style="overflow-x:auto;"></div>
+      </div>
+
+      <div class="subview" id="sub-statement" hidden>
+        <p class="beta-note"><b style="color:var(--warning);">Beta</b> — report je nový a ešte sa ladí. Ak niečo nesedí, dajte vedieť.</p>
+        <div style="display:flex; gap:12px; flex-wrap:wrap; align-items:flex-end; margin-bottom:6px;">
+          <div class="field" style="min-width:170px;"><label for="stmtMonth">Mesiac</label><select id="stmtMonth"></select></div>
+          <div class="field" id="stmtTrainerField" style="min-width:170px;"><label for="stmtTrainer">Tréner</label><select id="stmtTrainer"></select></div>
+          <button class="btn" type="button" id="stmtCsv">Stiahnuť CSV</button>
+          <button class="btn" type="button" id="stmtPrintBtn">Tlačiť / uložiť ako PDF</button>
+        </div>
+        <p class="beta-note">Rátajú sa len tréningy, ktoré už skončili. Predbežné, zrušené a ešte neodohrané sa do výkazu nezahŕňajú. Nezávisí od filtrov vyššie.</p>
+        <div id="stmtBody"></div>
       </div>
 
       <div class="subview" id="sub-bytrainer" hidden>
@@ -1086,6 +1120,7 @@
     </div>
     <div class="modal-body">
       <div class="series-note" id="blockLockNote" hidden></div>
+      <div class="cal-warn" style="margin-bottom:12px;"><b>Pozor:</b> počas blokovaného času sa nedá rezervovať nič iné.</div>
       <div class="field"><label for="b-label">Dôvod</label><input id="b-label" type="text" placeholder="napr. Kontrola steny"></div>
       <div class="row2">
         <div class="field"><label for="b-date">Dátum</label><input id="b-date" type="date"></div>
@@ -1144,6 +1179,7 @@
   </div>
 </div>
 
+<div id="stmtPrint"></div>
 <script src="https://accounts.google.com/gsi/client" async defer></script>
 <script>
 (function(){
@@ -1335,6 +1371,14 @@
   function isClosedForTrainer(s){ return !!s.paid || s.status==='completed' || hasEnded(s); }
   // Cancel/reinstate: only the sole trainer, only while still upcoming and unpaid.
   function canTrainerToggleCancel(s){ return isAssigned(s) && s.trainerIds.length===1 && !hasEnded(s) && !s.paid; }
+  // Delete (to take back a mistake, e.g. a training entered in the past): a trainer may delete a training only if they created it, are the only trainer on it,
+  // it is not paid, and it was created less than TRAINER_DELETE_HOURS ago. The server checks the same rule (rozpis-write.gs, canTrainerDelete).
+  var TRAINER_DELETE_HOURS = 12;
+  function canTrainerDelete(s){
+    if(!isTrainerRole() || READ_ONLY || s._archived || s.paid) return false;
+    if(!s.createdById || s.createdById!==currentTrainerId || s.trainerIds.length!==1 || s.trainerIds[0]!==currentTrainerId) return false;
+    var t = Date.parse(s.createdAt || ''); return !isNaN(t) && Date.now() - t <= TRAINER_DELETE_HOURS*3600000;
+  }
 
   // ---- people who only do private work ("externý") and people managed by an admin ("bez prístupu") ----
   function currentPerson(){ return trainerById(currentTrainerId); }
@@ -1708,7 +1752,7 @@
       var fallback = Array.prototype.filter.call(subtabButtons, function(b){ return !b.hidden; })[0];
       if(fallback){
         subtabButtons.forEach(function(b){ b.classList.toggle('active', b===fallback); });
-        ['confirm','missing','conflicts','summary','vertigo','private','bytrainer','load','activity','archive'].forEach(function(k){ document.getElementById('sub-'+k).hidden = (k!==fallback.dataset.sub); });
+        ['confirm','missing','conflicts','summary','vertigo','private','bytrainer','statement','load','activity','archive'].forEach(function(k){ document.getElementById('sub-'+k).hidden = (k!==fallback.dataset.sub); });
       }
     }
 
@@ -2736,6 +2780,21 @@
       }
     }
 
+    if(s && canTrainerDelete(s)){
+      var tDel = document.createElement('button');
+      tDel.type = 'button'; tDel.className = 'btn btn-ghost btn-sm'; tDel.textContent = 'Vymazať tréning';
+      tDel.addEventListener('click', armButtonFactory(function(){
+        if(!canTrainerDelete(s)) return;
+        logChange('deleted', s);
+        sessions = sessions.filter(function(x){ return x.id!==s.id; });
+        saveState(); closeModal(); renderAll();
+      }, 'Vymazať tréning'));
+      editArea.appendChild(tDel);
+      var delHint = document.createElement('span');
+      delHint.style.cssText = 'font-size:11.5px; color:var(--ink-dim);';
+      delHint.textContent = 'Zadali ste ho vy, preto ho môžete vymazať do ' + TRAINER_DELETE_HOURS + ' hodín od vytvorenia.';
+      editArea.appendChild(delHint);
+    }
     if(s && isTrainerRole() && mode==='full' && !canTrainerToggleCancel(s)){
       var hint = document.createElement('span');
       hint.style.cssText = 'font-size:11.5px; color:var(--ink-dim);';
@@ -3195,14 +3254,15 @@
     var btn = e.target.closest('.subtab'); if(!btn) return;
     document.querySelectorAll('#reportSubtabs .subtab').forEach(function(b){ b.classList.toggle('active', b===btn); });
     setRepOpen(true, btn.textContent.replace(/\d+\s*$/, '').trim()); window.scrollTo(0, 0);
-    ['confirm','missing','conflicts','summary','vertigo','private','bytrainer','load','activity','archive'].forEach(function(k){ document.getElementById('sub-'+k).hidden = (k!==btn.dataset.sub); });
+    ['confirm','missing','conflicts','summary','vertigo','private','bytrainer','statement','load','activity','archive'].forEach(function(k){ document.getElementById('sub-'+k).hidden = (k!==btn.dataset.sub); });
+    document.getElementById('view-reports').classList.toggle('rep-stmt', btn.dataset.sub==='statement');
   });
 
 
   // ---- Reporty on a phone: the list of reports to choose from ----
   var REP_INFO = {
     confirm:['Na potvrdenie','Predbežné tréningy, ktoré treba potvrdiť','a'], missing:['Chýba tréner','Tréningy, ktorým chýba tréner','a'], conflicts:['Konflikty','Trénerovi sa prekrývajú dva tréningy','a'],
-    summary:['Prehľad','Hodiny podľa trénera','b'], vertigo:['Všetci tréneri','Tréningy Vertigo všetkých trénerov','b'], bytrainer:['Jeden tréner','Hodiny a zoznam jedného trénera','b'], load:['Vyťaženosť','Koľko ľudí je v telocvični v ktorú hodinu','b'],
+    summary:['Prehľad','Hodiny podľa trénera','b'], vertigo:['Všetci tréneri','Tréningy Vertigo všetkých trénerov','b'], bytrainer:['Jeden tréner','Hodiny a zoznam jedného trénera','b'], statement:['Výkaz','Odtrénované hodiny za mesiac (na faktúru)','b'], load:['Vyťaženosť','Koľko ľudí je v telocvični v ktorú hodinu','b'],
     private:['Súkromné','Súkromné tréningy po mesiacoch','c'], activity:['Zmeny','Kto v rozpise niečo zmenil','c'], archive:['Archív','Archivované mesiace','c']
   };
   var REP_GROUPS = {a:'Treba riešiť', b:'Prehľady', c:'Ostatné'};
@@ -3223,7 +3283,7 @@
         var title = k === 'bytrainer' ? btn.textContent : REP_INFO[k][0], desc = REP_INFO[k][1];
         if(k === 'bytrainer' && isTrainerRole()) desc = 'Vaše tréningy a hodiny';
         var c = repCount(k);
-        cards += '<button type="button" class="rep-card'+(c && c.hot ? ' hot' : '')+'" data-sub="'+k+'"><span class="rc-main"><div class="rc-t">'+esc(title)+(k==='load'||k==='private' ? '<span class="rc-beta">Beta</span>' : '')+'</div><div class="rc-d">'+esc(c && !c.n ? 'Nič na riešenie ✓' : desc)+'</div></span>'+
+        cards += '<button type="button" class="rep-card'+(c && c.hot ? ' hot' : '')+'" data-sub="'+k+'"><span class="rc-main"><div class="rc-t">'+esc(title)+(k==='load'||k==='private'||k==='statement' ? '<span class="rc-beta">Beta</span>' : '')+'</div><div class="rc-d">'+esc(c && !c.n ? 'Nič na riešenie ✓' : desc)+'</div></span>'+
           (c ? '<span class="rc-n">'+(c.n || '✓')+'</span>' : '')+'<span class="rc-go">›</span></button>';
       });
       if(cards) html += '<div class="rep-grp">'+REP_GROUPS[g]+'</div>' + cards;
@@ -3382,7 +3442,7 @@
     reportTagFilters.length = 0; renderTagChips(); drawAll();
   });
 
-  function drawAll(){ updateRepFilterUI(); drawRepChooser(); if(archiveForReports()) return; drawSummary(); drawConfirm(); drawMissing(); drawByTrainer(); drawConflicts(); drawPrivate(); drawVertigo(); drawActivity(); drawLoad(); }
+  function drawAll(){ updateRepFilterUI(); drawRepChooser(); if(archiveForReports()) return; drawSummary(); drawConfirm(); drawMissing(); drawByTrainer(); drawStatement(); drawConflicts(); drawPrivate(); drawVertigo(); drawActivity(); drawLoad(); }
 
   // A cell starting with = + - @ is executed as a formula when the CSV is opened in Excel/Sheets — prefix it so it stays plain text.
   function csvEscape(v){ v=String(v==null?'':v); if(/^[=+\-@\t\r]/.test(v)) v = "'"+v; return /[";\r\n]/.test(v) ? '"'+v.replace(/"/g,'""')+'"' : v; }   // fields are separated by ";" (see the export), so a comma needs no quoting
@@ -3877,6 +3937,107 @@
     wrap.querySelectorAll('.agenda-item[data-id]').forEach(function(it){ it.addEventListener('click', function(){ openModal(it.dataset.id); }); });
   }
 
+  // ---------- Výkaz: a trainer's monthly statement (finished trainings only, by day, exact hours) for invoicing ----------
+  // Independent of the report filters (own month picker). Vertigo and private trainings are listed separately, never added together:
+  // the gym pays the Vertigo ones, private clients pay the trainer directly.
+  var stmtMonthTouched = false;
+  function stmtDone(s){ return s.status==='completed' || (s.status==='confirmed' && hasEnded(s)); }
+  function stmtDec(min){ return (Math.round(min/60*100)/100).toFixed(2).replace('.', ','); }   // 135 min -> "2,25"
+  function stmtHM(min){ var h = Math.floor(min/60), m = min%60; return h+' h'+(m ? ' '+m+' min' : ''); }
+  function stmtMonths(){
+    var cur = ym(TODAY), list = allMonths().filter(function(m){ return m <= cur; });
+    if(list.indexOf(cur)===-1) list.push(cur);
+    return list.sort().reverse();
+  }
+  function stmtFillSelects(){
+    var mSel = document.getElementById('stmtMonth'), tSel = document.getElementById('stmtTrainer');
+    var months = stmtMonths(), keepM = mSel.value, keepT = tSel.value;
+    var prev = new Date(TODAY+'T00:00:00'); prev.setDate(1); prev.setMonth(prev.getMonth()-1);
+    var prevYm = isoOf(prev).slice(0,7);
+    mSel.innerHTML = months.map(function(m){ return '<option value="'+m+'">'+esc(monthLabel(m))+'</option>'; }).join('');
+    mSel.value = (stmtMonthTouched && months.indexOf(keepM)!==-1) ? keepM : (months.indexOf(prevYm)!==-1 ? prevYm : months[0]);
+    var asTrainer = isTrainerRole();
+    document.getElementById('stmtTrainerField').hidden = asTrainer;
+    if(!asTrainer){
+      var list = trainers.slice().sort(function(a,b){ return a.name.localeCompare(b.name); });
+      tSel.innerHTML = list.map(function(t){ return '<option value="'+esc(t.id)+'">'+esc(t.name)+'</option>'; }).join('');
+      if(keepT && list.some(function(t){ return t.id===keepT; })) tSel.value = keepT;
+    }
+  }
+  function stmtModel(){
+    var asTrainer = isTrainerRole();
+    var tId = asTrainer ? currentTrainerId : document.getElementById('stmtTrainer').value;
+    var month = document.getElementById('stmtMonth').value;
+    var mine = sessions.filter(function(s){ return ym(s.date)===month && s.trainerIds.indexOf(tId)!==-1 && !isMaskedForViewer(s) && s.status!=='cancelled'; })
+      .sort(function(a,b){ return a.date===b.date ? toMin(a.start)-toMin(b.start) : a.date.localeCompare(b.date); });
+    var done = mine.filter(stmtDone);
+    function part(list){
+      var days = [], total = 0;
+      list.forEach(function(s){
+        var mins = toMin(s.end)-toMin(s.start); total += mins;
+        var d = days.length ? days[days.length-1] : null;
+        if(!d || d.date!==s.date){ d = {date:s.date, mins:0, items:[]}; days.push(d); }
+        d.mins += mins; d.items.push({s:s, mins:mins});
+      });
+      return {days:days, total:total, count:list.length};
+    }
+    return {tId:tId, month:month, name:trainerName(tId), vertigo:part(done.filter(isGymSession)), priv:part(done.filter(isPrivateSession)),
+            open:mine.length-done.length, privateOnly:isPrivateOnlyViewer()};
+  }
+  function stmtPartHtml(title, totalLabel, p, tId){
+    if(!p.count) return '';
+    var rows = p.days.map(function(d){
+      return '<tr class="d"><td colspan="2">'+esc(fmtReportDate(d.date))+'</td><td class="num">'+stmtDec(d.mins)+'</td></tr>'+
+        d.items.map(function(it){
+          var s = it.s, others = s.trainerIds.filter(function(x){ return x!==tId; }).map(trainerNameH).join(', ');
+          return '<tr><td style="white-space:nowrap;">'+s.start+'–'+s.end+'</td><td>'+esc(s.clientName||s.type)+'<br><small>'+esc(s.type)+(s.tag?' · '+esc(s.tag):'')+(others?' · s: '+others:'')+'</small></td><td class="num">'+stmtDec(it.mins)+'</td></tr>';
+        }).join('');
+    }).join('');
+    return '<div class="stmt-sec"><h3>'+esc(title)+'</h3><table class="stmt"><tbody>'+rows+
+      '<tr class="t"><td colspan="2">'+esc(totalLabel)+': '+p.count+' '+(p.count===1?'tréning':(p.count<5?'tréningy':'tréningov'))+' ('+stmtHM(p.total)+')</td><td class="num">'+stmtDec(p.total)+' h</td></tr></tbody></table></div>';
+  }
+  function stmtHtml(m){
+    var head = '<div class="stmt-title">Výkaz odtrénovaných hodín</div><div class="stmt-meta"><b>'+esc(m.name)+'</b> · '+esc(monthLabel(m.month))+' · vygenerované '+esc(fmtShortDate(TODAY))+'</div>';
+    var body = (m.privateOnly ? '' : stmtPartHtml('Tréningy Vertigo', 'Spolu Vertigo', m.vertigo, m.tId)) + stmtPartHtml('Súkromné tréningy', 'Spolu súkromné', m.priv, m.tId);
+    if(!body) body = '<div class="agenda-empty">V tomto mesiaci nie sú žiadne odtrénované tréningy.</div>';
+    var note = m.open ? '<div class="stmt-note">Nezahrnuté: '+m.open+' '+(m.open===1?'tréning, ktorý ešte neskončil alebo nie je potvrdený':'tréningov, ktoré ešte neskončili alebo nie sú potvrdené')+'.</div>' : '';
+    return head + body + note;
+  }
+  function drawStatement(){
+    var box = document.getElementById('stmtBody'); if(!box) return;
+    stmtFillSelects();
+    var month = document.getElementById('stmtMonth').value;
+    if(month) loadArchiveMonths([month], drawStatement);
+    if(!isTrainerRole() && !document.getElementById('stmtTrainer').value){ box.innerHTML = '<div class="agenda-empty">Vyberte trénera.</div>'; return; }
+    box.innerHTML = stmtHtml(stmtModel());
+  }
+  document.getElementById('stmtMonth').addEventListener('change', function(){ stmtMonthTouched = true; drawStatement(); });
+  document.getElementById('stmtTrainer').addEventListener('change', drawStatement);
+  document.getElementById('stmtCsv').addEventListener('click', function(){
+    var m = stmtModel(), rows = [];
+    [['Vertigo', m.vertigo], ['Súkromné', m.priv]].forEach(function(pr){
+      if(pr[0]==='Vertigo' && m.privateOnly) return;
+      pr[1].days.forEach(function(d){ d.items.forEach(function(it){ rows.push({kind:pr[0], s:it.s, mins:it.mins}); }); });
+    });
+    rows.sort(function(a,b){ return a.s.date===b.s.date ? toMin(a.s.start)-toMin(b.s.start) : a.s.date.localeCompare(b.s.date); });
+    var lines = ['Dátum;Začiatok;Koniec;Hodiny;Druh;Typ;Značka;Klient;Tréner;S kým'];
+    rows.forEach(function(r){
+      var s = r.s, others = s.trainerIds.filter(function(x){ return x!==m.tId; }).map(trainerName).join(', ');
+      lines.push([s.date, s.start, s.end, String(Math.round(r.mins/60*100)/100), r.kind, s.type, s.tag||'', s.clientName||'', m.name, others].map(csvEscape).join(';'));   // hours with a decimal POINT, like the main export
+    });
+    if(!rows.length){ toast('V tomto mesiaci nie sú žiadne odtrénované tréningy.'); return; }
+    var slug = m.name.normalize('NFD').replace(/[̀-ͯ]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'') || 'trener';
+    downloadCsv('vykaz-'+slug+'-'+m.month+'.csv', lines.join('\r\n'));
+  });
+  document.getElementById('stmtPrintBtn').addEventListener('click', function(){
+    var m = stmtModel(); if(!m.vertigo.count && !m.priv.count){ toast('V tomto mesiaci nie sú žiadne odtrénované tréningy.'); return; }
+    document.getElementById('stmtPrint').innerHTML = stmtHtml(m);
+    var done = function(){ document.body.classList.remove('print-stmt'); window.removeEventListener('afterprint', done); document.removeEventListener('pointerdown', done, true); };
+    window.addEventListener('afterprint', done); document.addEventListener('pointerdown', done, true);   // phones may not fire afterprint
+    document.body.classList.add('print-stmt');
+    window.print();
+  });
+
   function conflictPairs(){
     var monthSessions = filteredMonthSessions().filter(function(s){ return s.status!=='cancelled'; });
     var pairs = [];
@@ -4049,7 +4210,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-12-02-launch-41', serverBuild = '?';
+  var PAGE_BUILD = '2026-12-06-launch-44', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
@@ -4872,12 +5033,12 @@
       (role === 'trainer' ? '<p>Seba ako trénera ste pri novom tréningu už zaškrtnutý(á).</p>' : '')]);
     S.push(['Upraviť, zrušiť, vrátiť', false,
       '<p>Otvorte tréning a zmeňte, čo treba. Pri <b>opakovanom</b> tréningu sa opýta, či zmenu použiť <b>Len tento tréning</b>, alebo <b>Tento a budúce tréningy</b>.</p>' +
-      '<p><b>Zrušiť</b> tréning ostane v kalendári, prečiarknutý a označený ZRUŠENÉ — dá sa <b>vrátiť späť</b>.' + (admin ? ' Úplne vymazať tréning (aj „tento a budúce“) môže recepcia.' : '') + '</p>' +
+      '<p><b>Zrušiť</b> tréning ostane v kalendári, prečiarknutý a označený ZRUŠENÉ — dá sa <b>vrátiť späť</b>.' + (admin ? ' Úplne vymazať tréning (aj „tento a budúce“) môže recepcia.' : ' Tréning, ktorý ste si omylom zadali, môžete <b>vymazať</b> do ' + TRAINER_DELETE_HOURS + ' hodín od vytvorenia (ak ste na ňom sami a nie je zaplatený); inak ho vymaže recepcia.') + '</p>' +
       (role === 'trainer' ? '<p>Ak tréning už niekto upravil medzitým, stránka vás upozorní a načíta aktuálny stav — vašu zmenu potom skúste zopakovať.</p>' : '<p>Ak tréning medzitým upravil niekto iný, stránka vás upozorní a načíta aktuálny stav.</p>')]);
     S.push(['Môj kalendár', false,
       '<p>Tlačidlo <b>Môj kalendár</b> vám dá odkaz, vďaka ktorému uvidíte svoje tréningy v Google alebo Apple Kalendári (aj v telefóne). Odkaz je súkromný — nezdieľajte ho.</p>']);
     S.push(['Reporty', false,
-      '<p><b>Na potvrdenie</b> ukazuje predbežné tréningy, ktoré treba potvrdiť (zavolajte klientovi; číslo sa dá kliknúť). „Potvrdiť“ potvrdí daný tréning hneď (pri opakovanom sa opýta, či len tento, alebo aj budúce). Pri takých tréningoch sa hore zobrazí aj výstraha. <b>Chýba tréner</b> ukazuje tréningy, ktoré ešte potrebujú trénera. <b>Konflikty</b> hľadá prekrývajúce sa tréningy trénera. ' + (admin ? '<b>Jeden tréner</b> ukáže tréningy Vertigo vybraného trénera (hodiny a zoznam) a ' : '<b>Moje tréningy</b> a ') + '<b>Súkromné</b> sú zoznamy po mesiacoch' + (admin ? '' : ' (len vaše)') + '. <b>Vyťaženosť</b> ukazuje počet ľudí v telocvični po hodinách.</p>' +
+      '<p><b>Na potvrdenie</b> ukazuje predbežné tréningy, ktoré treba potvrdiť (zavolajte klientovi; číslo sa dá kliknúť). „Potvrdiť“ potvrdí daný tréning hneď (pri opakovanom sa opýta, či len tento, alebo aj budúce). Pri takých tréningoch sa hore zobrazí aj výstraha. <b>Chýba tréner</b> ukazuje tréningy, ktoré ešte potrebujú trénera. <b>Konflikty</b> hľadá prekrývajúce sa tréningy trénera. ' + (admin ? '<b>Jeden tréner</b> ukáže tréningy Vertigo vybraného trénera (hodiny a zoznam) a ' : '<b>Moje tréningy</b> a ') + '<b>Súkromné</b> sú zoznamy po mesiacoch' + (admin ? '' : ' (len vaše)') + '. <b>Vyťaženosť</b> ukazuje počet ľudí v telocvični po hodinách. <b>Výkaz</b> zobrazí odtrénované hodiny trénera za mesiac po dňoch (na faktúru); dá sa stiahnuť ako CSV alebo vytlačiť či uložiť ako PDF.</p>' +
       (admin ? '<p>Recepcia a majiteľ vidia aj <b>Prehľad</b> (hodiny a export do CSV), <b>Všetci tréneri</b> (tréningy Vertigo všetkých trénerov, majiteľ tu značí platby) a <b>Zmeny</b> (kto čo zmenil: samostatne zmeny trénerov, recepcie, majiteľa a tímu; červené je spätná zmena po začiatku tréningu).</p>' : '')]);
     if(admin) S.push(['Tím', false, '<p>V záložke <b>Tím</b> sa pridávajú a upravujú ľudia, ich úloha (majiteľ, recepcia, tréner) a prístup. Zmena prístupu platí hneď.</p>']);
     S.push(['Obnoviť', false,
