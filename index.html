@@ -4353,7 +4353,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-12-07-launch-50', serverBuild = '?';
+  var PAGE_BUILD = '2026-12-07-launch-51', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
@@ -5070,10 +5070,9 @@
     calOv = document.createElement('div'); calOv.className = 'modal-overlay'; calOv.id = 'calOverlay'; calOv.hidden = true;
     calOv.innerHTML =
       '<div class="modal" role="dialog" aria-modal="true" aria-label="Môj kalendár">' +
-        '<div class="modal-head"><h3 style="font-size:15px;">Moje tréningy v kalendári</h3><button class="btn btn-ghost btn-sm" type="button" data-cal="close" aria-label="Zavrieť">✕</button></div>' +
+        '<div class="modal-head"><h3 style="font-size:15px;" id="calTitle">Moje tréningy v kalendári</h3><button class="btn btn-ghost btn-sm" type="button" data-cal="close" aria-label="Zavrieť">✕</button></div>' +
         '<div class="modal-body">' +
-          '<div>Tréningy, na ktorých ste priradený(á), sa zobrazia vo vašom kalendári a budú sa aktualizovať automaticky. ' +
-          'Zrušený tréning ostane v kalendári, označený <b>„ZRUŠENÉ“</b> a prečiarknutý.</div>' +
+          '<div id="calIntro"></div>' +
           '<div id="calState" class="cal-help">Načítava sa…</div>' +
           '<div id="calReady" hidden>' +
             '<div class="cal-row"><a class="btn btn-primary" id="calGoogle" target="_blank" rel="noopener">Pridať do Google Kalendára</a><a class="btn" id="calApple">Pridať do Apple Kalendára</a></div>' +
@@ -5098,6 +5097,13 @@
     });
     document.addEventListener('keydown', function(ev){ if(ev.key === 'Escape' && !calOv.hidden) calOv.hidden = true; });
     return calOv;
+  }
+  // The wording follows what the person's calendar holds: trainings, desk shifts, or both.
+  function calWording(){
+    var v = me && me.reception, trn = '<div>Tréningy, na ktorých ste priradený(á), sa zobrazia vo vašom kalendári a budú sa aktualizovať automaticky. Zrušený tréning ostane v kalendári, označený <b>„ZRUŠENÉ“</b> a prečiarknutý.</div>';
+    var shf = 'Vaše smeny na recepcii sa zobrazia vo vašom kalendári ako „Recepcia“ s časom a budú sa aktualizovať automaticky; zmazaná smena z kalendára zmizne.';
+    document.getElementById('calTitle').textContent = v === 'only' ? 'Moje smeny v kalendári' : (v ? 'Moje tréningy a smeny v kalendári' : 'Moje tréningy v kalendári');
+    document.getElementById('calIntro').innerHTML = v === 'only' ? '<div>' + shf + '</div>' : (v ? trn + '<div style="margin-top:6px;">' + shf + '</div>' : trn);
   }
   function loadCal(rotate){
     var ov = calDialog(), state = ov.querySelector('#calState'), ready = ov.querySelector('#calReady'), rot = ov.querySelector('#calRotate');
@@ -5180,7 +5186,7 @@
       '<p><b>Zrušiť</b> tréning ostane v kalendári, prečiarknutý a označený ZRUŠENÉ — dá sa <b>vrátiť späť</b>.' + (admin ? ' Úplne vymazať tréning (aj „tento a budúce“) môže recepcia.' : ' Tréning, ktorý ste si omylom zadali, môžete <b>vymazať</b> do ' + TRAINER_DELETE_HOURS + ' hodín od vytvorenia (ak ste na ňom sami a nie je zaplatený); inak ho vymaže recepcia.') + '</p>' +
       (role === 'trainer' ? '<p>Ak tréning už niekto upravil medzitým, stránka vás upozorní a načíta aktuálny stav — vašu zmenu potom skúste zopakovať.</p>' : '<p>Ak tréning medzitým upravil niekto iný, stránka vás upozorní a načíta aktuálny stav.</p>')]);
     S.push(['Môj kalendár', false,
-      '<p>Tlačidlo <b>Môj kalendár</b> vám dá odkaz, vďaka ktorému uvidíte svoje tréningy v Google alebo Apple Kalendári (aj v telefóne). Odkaz je súkromný — nezdieľajte ho.</p>']);
+      '<p>Tlačidlo <b>Môj kalendár</b> vám dá odkaz, vďaka ktorému uvidíte svoje tréningy (a smeny na recepcii) v Google alebo Apple Kalendári (aj v telefóne). Odkaz je súkromný — nezdieľajte ho.</p>']);
     if(recCanOpen()) S.push(['Recepcia', false,
       '<p>Záložka <b>Recepcia</b> je rozpis <b>smien na recepcii</b> (nie tréningov). <b>Rozpis</b> ukazuje týždeň: stĺpec je deň, farebný pás je smena jedného človeka, vaše smeny sú orámované oranžovo. Červený text pod dňom ukazuje čas, keď nikto nie je na recepcii (zatiaľ 7:00–22:00).</p>' +
       '<p>Smenu pridáte tlačidlom <b>+ Nová smena</b> alebo kliknutím na prázdne miesto v stĺpci dňa; zadáte <b>Od</b> a <b>Do</b>. <b>Opakovať každý týždeň</b> vytvorí rovnakú smenu aj v ďalších týždňoch. ' + (admin ? 'Recepcia a majiteľ zapisujú smeny komukoľvek a môžu opraviť aj skončenú smenu (oprava odpracovaných hodín).' : 'Zapisujete a meníte len svoje smeny, kým neskončili; skončenú smenu opraví recepcia alebo majiteľ.') + ' Dve smeny tej istej osoby sa v rovnakom čase nedajú.</p>' +
@@ -5533,7 +5539,7 @@
     if(e.key === '/'){ e.preventDefault(); document.getElementById('calSearch').focus(); }
     else if(e.key === 'f' || e.key === 'F'){ setFocus(!focusOn); }
   });
-  document.getElementById('calBtn').addEventListener('click', function(){ calDialog().hidden = false; loadCal(false); });
+  document.getElementById('calBtn').addEventListener('click', function(){ calDialog().hidden = false; calWording(); loadCal(false); });
   // The button answers the click at once (spinner, disabled, status line) and ignores a second click while the load is running.
   var refreshBtn = document.getElementById('refreshBtn'), refreshing = false;
   refreshBtn.addEventListener('click', function(){
