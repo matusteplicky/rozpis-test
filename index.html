@@ -592,7 +592,7 @@
   .rec-now::before{ content:''; position:absolute; top:-1px; left:-4px; width:10px; height:10px; border-radius:50%; background:var(--danger); }
   .rec-now-past{ position:absolute; left:0; top:0; bottom:0; background:var(--surface); opacity:.45; z-index:2; pointer-events:none; }
   .rec-now-tag{ position:absolute; top:50%; transform:translate(-50%,-50%); z-index:3; background:var(--danger); color:var(--surface); font:700 10.5px 'IBM Plex Mono', monospace; padding:1px 6px; border-radius:6px; pointer-events:none; }
-  .rec-closed{ position:absolute; top:0; bottom:0; background:repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink-faint) 16%, transparent) 0 6px, color-mix(in srgb, var(--ink-faint) 6%, transparent) 6px 12px); color:var(--ink-dim); font-size:10.5px; font-weight:700; padding:3px 6px; overflow:hidden; white-space:nowrap; pointer-events:none; }
+  .rec-closed{ position:absolute; top:0; bottom:0; background:repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 42%, transparent) 0 6px, color-mix(in srgb, var(--ink) 30%, transparent) 6px 12px); color:var(--surface); font-size:10.5px; font-weight:700; padding:3px 6px; overflow:hidden; white-space:nowrap; pointer-events:none; }
   .rec-li.closed{ cursor:default; color:var(--ink-dim); }
   .rec-li.blk{ cursor:pointer; }
   .rec-blk{ pointer-events:auto; cursor:pointer; border-left:2px solid var(--ink-faint); border-right:2px solid var(--ink-faint); }
@@ -601,7 +601,17 @@
   .hrs-row b{ font-size:13px; }
   .hrs-row input[type=time]{ min-width:0; }
   .hrs-row label.check-field{ justify-content:flex-start; font-size:12px; }
-  @media (max-width:820px){ .rec-opts{ display:none; } }
+  .rec-pin{ display:none; }
+  .rec-nav{ display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+  @media (max-width:820px){
+    .rec-opts{ display:none; }
+    /* phone: the arrows and the 7 days pin to the top while the list scrolls, like in the trainings calendar */
+    .rec-pin{ display:flex; flex-direction:column; gap:8px; position:sticky; top:0; z-index:7; background:var(--surface); margin:-16px -16px 10px; padding:10px 14px 8px; box-shadow:0 1px 0 var(--border-soft); }
+    .rec-pin .rec-nav{ flex-wrap:nowrap; }
+    .rec-pin .rec-week-label{ flex:1 1 auto; min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+    .rec-pin .week-strip{ gap:4px; overflow:visible; padding-bottom:0; }
+    .rec-pin .day-btn, .rec-pin .day-btn.today, .rec-pin .day-btn.active.today{ flex:1 1 0; min-width:0; padding:6px 0 7px; }
+  }
   .rec-day-list{ border:1px solid var(--border); border-radius:10px; background:var(--surface); overflow:hidden; }
   .rec-lh{ display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 12px; font-size:13px; font-weight:700; background:var(--surface-2); border-top:1px solid var(--border); }
   .rec-lh:first-child{ border-top:none; }
@@ -1021,7 +1031,9 @@
       </div>
       <div class="notice" id="recMsg" hidden></div>
       <div id="rec-week">
-        <div class="rec-bar">
+        <div class="rec-pin" id="recPin"><div class="week-strip" id="recStrip"></div></div>
+        <div class="rec-bar" id="recBar">
+          <div class="rec-nav" id="recNav">
           <button class="btn btn-sm" type="button" id="recPrev" aria-label="Predošlý týždeň">‹</button>
           <span class="rec-week-label" id="recWeekLabel"></span>
           <button class="btn btn-sm" type="button" id="recNext" aria-label="Nasledujúci týždeň">›</button>
@@ -1031,10 +1043,10 @@
             <button class="tab active" type="button" data-mode="week">Týždeň</button>
             <button class="tab" type="button" data-mode="month">Mesiac</button>
           </div>
+          </div>
           <label class="check-field" style="font-weight:500;"><input type="checkbox" id="recOnlyMine"> Len moje</label>
           <span style="flex:1;"></span>
           <div class="rec-opts">
-            <div class="subtabs" id="recZoom" title="Šírka hodiny"><button class="subtab" type="button" data-px="110">Úzke</button><button class="subtab active" type="button" data-px="150">Bežné</button><button class="subtab" type="button" data-px="200">Široké</button></div>
             <button class="btn btn-sm" type="button" id="recFullDay" title="Zobraziť celý deň, nielen hodiny recepcie">Celý deň</button>
           </div>
           <button class="btn btn-sm" type="button" id="recBlockBtn" hidden title="Zatvorené / blokovaný čas (sviatok, rekonštrukcia…)">+ Blokovať čas</button>
@@ -4353,7 +4365,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-12-07-launch-51', serverBuild = '?';
+  var PAGE_BUILD = '2026-12-07-launch-55', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
@@ -5630,8 +5642,8 @@
   // training machinery above can be disturbed by it. One shift = one person from – to. Hours for the report = shifts that have ended.
   var REC_OPEN = 7*60, REC_CLOSE = 22*60;   // the desk's day for now (7:00–22:00); later this comes from the opening hours
   var REC_COLORS = ['blue','orange','green','purple','teal','pink','red','yellow'];
-  var rec = {enabled:null, shifts:[], people:[], roster:[], covFrom:'', covTo:'', busy:false, again:null, err:'', hours:null, hoursTab:true, sub:'week', mode:'week', anchor:TODAY, hourPx:150, fullDay:false, follow:true, onlyMine:false, loadedAt:0, landed:false, pending:null, phone:isPhoneList()};
-  try{ var rz = Number(localStorage.getItem('rozpis_hourpx')); if(rz === 110 || rz === 150 || rz === 200) rec.hourPx = rz; rec.fullDay = localStorage.getItem('rozpis_rec_fullday') === '1'; }catch(e){}
+  var rec = {enabled:null, shifts:[], people:[], roster:[], covFrom:'', covTo:'', busy:false, again:null, err:'', hours:null, hoursTab:true, sub:'week', mode:'week', anchor:TODAY, hourPx:110, fullDay:false, follow:true, onlyMine:false, loadedAt:0, landed:false, pending:null, phone:isPhoneList()};
+  try{ rec.fullDay = localStorage.getItem('rozpis_rec_fullday') === '1'; }catch(e){}
   var recTabBtn = document.getElementById('recTabBtn'), recView = document.getElementById('view-reception');
   var shiftOverlay = document.getElementById('shiftOverlay'), shEditing = null, shDown = false;
 
@@ -5753,7 +5765,7 @@
     if(date < TODAY || rec.onlyMine) return '';
     var g = recGaps(recShiftsOn(date), date);
     if(!g.length) return '';
-    return 'Bez obsadenia ' + g.slice(0, 2).map(function(x){ return recHM(x[0]) + '–' + recHM(x[1]); }).join(', ') + (g.length > 2 ? ' …' : '');
+    return 'Neobsadené ' + g.slice(0, 2).map(function(x){ return recHM(x[0]) + '–' + recHM(x[1]); }).join(', ') + (g.length > 2 ? ' …' : '');
   }
   // overlapping shifts go on separate lines of the day's row, like the trainings calendar
   function recPack(list){
@@ -5787,12 +5799,33 @@
     rec.follow = true; recDrawWeek();
   }
   var REC_LANE = 62, REC_PAD = 8, REC_LABEL = 76;
+  function recPlace(){
+    var nav = document.getElementById('recNav'), pin = document.getElementById('recPin'), bar = document.getElementById('recBar'), strip = document.getElementById('recStrip');
+    if(rec.phone){ if(nav.parentNode !== pin) pin.insertBefore(nav, strip); }
+    else if(nav.parentNode !== bar) bar.insertBefore(nav, bar.firstChild);
+  }
+  function recStrip(dates){
+    var box = document.getElementById('recStrip'); box.innerHTML = '';
+    dates.forEach(function(iso){
+      var d = new Date(iso + 'T00:00:00'), btn = document.createElement('button');
+      btn.type = 'button'; btn.className = 'day-btn' + (iso === rec.anchor ? ' active' : '') + (iso === TODAY ? ' today' : ''); btn.dataset.d = iso;
+      btn.innerHTML = '<span class="dow">' + weekdayShort(d) + '</span><span class="dom">' + d.getDate() + '</span>' + (recVisible(iso).length ? '<span class="dot"></span>' : '');
+      btn.addEventListener('click', function(){ rec.anchor = iso; track('rec_day_strip'); recDrawWeek(); recScrollTo(iso, true); });
+      box.appendChild(btn);
+    });
+  }
+  // phone: bring a day's block just under the pinned arrows + 7 days (no date = the top of the list)
+  function recScrollTo(iso, smooth){
+    var pin = document.getElementById('recPin'), h = Math.round(pin.getBoundingClientRect().height) || 0, el = iso ? document.querySelector('#recGrid .rec-lh[data-d="' + iso + '"]') : document.getElementById('recGrid');
+    if(!el) return;
+    window.scrollTo({top:Math.max(0, el.getBoundingClientRect().top + window.scrollY - h - 8), behavior: smooth ? 'smooth' : 'auto'});
+  }
   function recDrawWeek(){
     var box = document.getElementById('recGrid'), dates = recDates(), i;
+    recPlace();
     document.getElementById('recWeekLabel').textContent = recLabel();
     document.getElementById('recOnlyMine').checked = rec.onlyMine;
     document.querySelectorAll('#recMode .tab').forEach(function(b){ b.classList.toggle('active', b.dataset.mode === rec.mode); });
-    document.querySelectorAll('#recZoom .subtab').forEach(function(b){ b.classList.toggle('active', Number(b.dataset.px) === rec.hourPx); });
     document.getElementById('recFullDay').classList.toggle('btn-primary', rec.fullDay);
     document.getElementById('recHoursBtn').hidden = !(recIsAdmin() && !READ_ONLY);
     document.getElementById('recBlockBtn').hidden = !(recIsAdmin() && !READ_ONLY);
@@ -5801,16 +5834,19 @@
     if(!recCovered(first, last)){ box.innerHTML = '<div class="agenda-empty">Načítavam…</div>'; recEnsure(addDays(first, -14), addDays(last, 28), recDrawWeek); return; }
     var html;
     if(rec.phone){
-      html = '<div class="rec-day-list">' + dates.map(function(date){
+      recStrip(dates);
+      html = '<button type="button" class="btn agenda-step" data-step="-1">‹ Predošlý týždeň</button><div class="rec-day-list">' + dates.map(function(date){
         var list = recVisible(date), gap = recGapText(date);
-        return '<div class="rec-lh' + (date === TODAY ? ' today' : '') + '"><span>' + esc(fmtReportDate(date)) + (gap ? '<small class="gap">' + esc(gap) + '</small>' : '') + '</span>' +
+        return '<div class="rec-lh' + (date === TODAY ? ' today' : '') + '" data-d="' + date + '"><span>' + esc(fmtReportDate(date)) + (gap ? '<small class="gap">' + esc(gap) + '</small>' : '') + '</span>' +
           (recCanWrite() ? '<button class="btn btn-sm" type="button" data-add="' + date + '">+ Smena</button>' : '') + '</div>' +
           blocksOnDate(date).map(function(b){ return '<div class="rec-li closed blk" data-block-id="' + esc(b.id) + '">🚫 <b>' + (b.allDay ? 'Celý deň' : b.start + '–' + blockEnd(b)) + '</b><span>' + esc(b.label) + '</span></div>'; }).join('') +
           ((recDay(date).closed || blocksOnDate(date).some(function(b){ return b.allDay; })) && !list.length ? (recDay(date).closed ? '<div class="rec-li closed">Zatvorené</div>' : '') : list.length ? list.map(function(s){
             return '<div class="rec-li' + (s.personId === me.id ? ' mine' : '') + '" data-id="' + esc(s.id) + '"><span class="rec-dot" style="background:var(--swatch-' + recColor(s.personId) + ')"></span><b>' + s.start + '–' + s.end + '</b><span>' + esc(s.personName) + '</span>' + (s.notes ? '<small>' + esc(s.notes) + '</small>' : '') + '</div>';
           }).join('') : '<div class="rec-li none">Nikto</div>');
-      }).join('') + '</div>';
-      box.innerHTML = html; return;
+      }).join('') + '</div><button type="button" class="btn agenda-step" data-step="1">Ďalší týždeň ›</button>';
+      box.innerHTML = html;
+      if(rec.follow){ rec.follow = false; var tgt = dates.indexOf(TODAY) >= 0 ? TODAY : dates[0]; setTimeout(function(){ recScrollTo(tgt, false); }, 0); }
+      return;
     }
     // the visible hours: the desk's day, widened when a shift reaches outside it (or all day)
     var lo = 1440, hi = 0;
@@ -5850,7 +5886,7 @@
       });
       if(date >= TODAY && !rec.onlyMine) recGaps(recShiftsOn(date), date).forEach(function(g){
         var a = Math.max(g[0], lo), b = Math.min(g[1], hi);
-        if(b > a) gaps += '<div class="rec-gap" style="left:' + xOf(a) + 'px; width:' + (xOf(b) - xOf(a)) + 'px;" title="Nikto na recepcii ' + recHM(g[0]) + '–' + recHM(g[1]) + '">Bez obsadenia</div>';
+        if(b > a) gaps += '<div class="rec-gap" style="left:' + xOf(a) + 'px; width:' + (xOf(b) - xOf(a)) + 'px;" title="Nikto na recepcii ' + recHM(g[0]) + '–' + recHM(g[1]) + '">Neobsadené</div>';
       });
       var tiles = pk.items.map(function(x){
         var s = x.s, c = recColor(s.personId);
@@ -5863,14 +5899,21 @@
         '<div class="hrow-label"><span class="hrl-dow">' + weekdayShort(d) + '</span>' + d.getDate() + '/' + (d.getMonth() + 1) + '</div>' +
         '<div class="hrow-body" data-date="' + date + '" style="height:' + (pk.lanes * REC_LANE + REC_PAD) + 'px;">' + shut + bb + gaps + tiles + now + '</div></div>';
     }).join('');
-    box.innerHTML = '<div class="cal-grid-wrap rec-wrap" id="recWrap" style="display:flex; --hour-px:' + pxh + 'px; --body-w:' + bodyW + 'px; --rows-w:' + (bodyW + REC_LABEL) + 'px; --grid-off:' + (((60 - (lo % 60)) % 60) / 60 * pxh) + 'px;"><div class="cal-scroll" id="recScroll"><div class="cal-rows">' + ruler + rows + '</div></div></div>';
+    box.innerHTML = '<div class="cal-grid-wrap rec-wrap" id="recWrap" style="display:flex; --hour-px:' + pxh + 'px; --body-w:' + bodyW + 'px; --rows-w:' + (bodyW + REC_LABEL) + 'px; --grid-off:' + (((60 - (lo % 60)) % 60) / 60 * pxh) + 'px;"><div class="cal-topbar" id="recTop" hidden><div class="cal-topbar-gap"></div><div class="cal-topscroll" id="recTopScroll"><div id="recTopSpacer" style="height:1px; width:' + bodyW + 'px;"></div></div></div><div class="cal-scroll" id="recScroll"><div class="cal-rows">' + ruler + rows + '</div></div></div>';
     var sc = document.getElementById('recScroll');
     sc.dataset.lo = lo; sc.dataset.pxh = pxh;
     if(rec.follow){ sc.scrollLeft = (dates.indexOf(TODAY) >= 0 && dates.length > 1 || dates.length === 1 && dates[0] === TODAY) ? Math.max(0, xOf(Math.max(lo, nm)) - pxh) : 0; rec.follow = false; }
     else sc.scrollLeft = keep;
+    // the sideways scrollbar sits ABOVE the hours (like the trainings calendar) and moves together with them
+    var top = document.getElementById('recTopScroll'), bar = document.getElementById('recTop');
+    bar.hidden = !(bodyW > avail + 1);
+    top.scrollLeft = sc.scrollLeft;
+    sc.addEventListener('scroll', function(){ if(top.scrollLeft !== sc.scrollLeft) top.scrollLeft = sc.scrollLeft; });
+    top.addEventListener('scroll', function(){ if(sc.scrollLeft !== top.scrollLeft) sc.scrollLeft = top.scrollLeft; });
   }
   document.getElementById('recGrid').addEventListener('click', function(e){
     var el = e.target.closest('.rec-sb, .rec-li[data-id]'); if(el){ recOpenDialog(el.dataset.id); return; }
+    var st = e.target.closest('.agenda-step'); if(st){ recStep(Number(st.dataset.step)); setTimeout(function(){ recScrollTo(null, false); }, 0); return; }
     var bk = e.target.closest('[data-block-id]'); if(bk){ openBlockModal(bk.dataset.blockId); return; }
     var add = e.target.closest('[data-add]'); if(add){ if(recCanWrite()) recOpenNew(add.dataset.add); return; }
     var body = e.target.closest('.hrow-body[data-date]'), sc = document.getElementById('recScroll');
@@ -5883,7 +5926,6 @@
   document.getElementById('recNext').addEventListener('click', function(){ recStep(1); });
   document.getElementById('recToday').addEventListener('click', function(){ rec.anchor = TODAY; rec.follow = true; recDrawWeek(); });
   document.getElementById('recMode').addEventListener('click', function(e){ var b = e.target.closest('.tab'); if(!b) return; rec.mode = b.dataset.mode; rec.follow = true; track('rec_mode_' + rec.mode); recDrawWeek(); });
-  document.getElementById('recZoom').addEventListener('click', function(e){ var b = e.target.closest('.subtab'); if(!b) return; rec.hourPx = Number(b.dataset.px); try{ localStorage.setItem('rozpis_hourpx', String(rec.hourPx)); }catch(x){} recDrawWeek(); });
   document.getElementById('recFullDay').addEventListener('click', function(){ rec.fullDay = !rec.fullDay; try{ localStorage.setItem('rozpis_rec_fullday', rec.fullDay ? '1' : '0'); }catch(x){} rec.follow = true; recDrawWeek(); });
   document.getElementById('recOnlyMine').addEventListener('change', function(){ rec.onlyMine = this.checked; recDrawWeek(); });
   document.getElementById('recAdd').addEventListener('click', function(){ var ds = recDates(); recOpenNew(ds.indexOf(TODAY) >= 0 ? TODAY : ds[0]); });
