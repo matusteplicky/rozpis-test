@@ -587,12 +587,12 @@
   .rec-wrap .hrow-ruler .hrow-body{ cursor:default; }
   .rec-sb.mine{ outline:2px solid var(--hot); outline-offset:-2px; }
   .rec-sb.past{ opacity:.6; }
-  .rec-gap{ position:absolute; top:0; bottom:0; background:repeating-linear-gradient(45deg, color-mix(in srgb, var(--danger) 9%, transparent) 0 7px, color-mix(in srgb, var(--danger) 3%, transparent) 7px 14px); border-left:1px dashed var(--danger); border-right:1px dashed var(--danger); color:var(--danger); font-size:10.5px; font-weight:700; padding:3px 6px; overflow:hidden; white-space:nowrap; pointer-events:none; }
+  .rec-gap{ position:absolute; top:0; bottom:0; background:color-mix(in srgb, var(--danger) 8%, transparent); border-left:1px dashed var(--danger); border-right:1px dashed var(--danger); color:var(--danger); font-size:10.5px; font-weight:700; padding:3px 6px; overflow:hidden; white-space:nowrap; pointer-events:none; }
   .rec-now{ position:absolute; top:0; bottom:0; width:2px; margin-left:-1px; background:var(--danger); z-index:3; pointer-events:none; }
   .rec-now::before{ content:''; position:absolute; top:-1px; left:-4px; width:10px; height:10px; border-radius:50%; background:var(--danger); }
   .rec-now-past{ position:absolute; left:0; top:0; bottom:0; background:var(--surface); opacity:.45; z-index:2; pointer-events:none; }
   .rec-now-tag{ position:absolute; top:50%; transform:translate(-50%,-50%); z-index:3; background:var(--danger); color:var(--surface); font:700 10.5px 'IBM Plex Mono', monospace; padding:1px 6px; border-radius:6px; pointer-events:none; }
-  .rec-closed{ position:absolute; top:0; bottom:0; background:repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink) 42%, transparent) 0 6px, color-mix(in srgb, var(--ink) 30%, transparent) 6px 12px); color:var(--surface); font-size:10.5px; font-weight:700; padding:3px 6px; overflow:hidden; white-space:nowrap; pointer-events:none; }
+  .rec-closed{ position:absolute; top:0; bottom:0; background:color-mix(in srgb, var(--ink) 36%, transparent); color:var(--surface); font-size:10.5px; font-weight:700; padding:3px 6px; overflow:hidden; white-space:nowrap; pointer-events:none; }
   .rec-li.closed{ cursor:default; color:var(--ink-dim); }
   .rec-li.blk{ cursor:pointer; }
   .rec-blk{ pointer-events:auto; cursor:pointer; border-left:2px solid var(--ink-faint); border-right:2px solid var(--ink-faint); }
@@ -4377,7 +4377,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-12-07-launch-57', serverBuild = '?';
+  var PAGE_BUILD = '2026-12-07-launch-58', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
