@@ -595,6 +595,8 @@
   .rec-closed{ position:absolute; top:0; bottom:0; background:color-mix(in srgb, var(--ink) 36%, transparent); color:var(--surface); font-size:10.5px; font-weight:700; padding:3px 6px; overflow:hidden; white-space:nowrap; pointer-events:none; }
   .rec-li.closed{ cursor:default; color:var(--ink-dim); }
   .rec-li.blk{ cursor:pointer; }
+  .rec-daysw{ margin-left:10px; border:1.5px solid var(--accent); background:var(--surface); color:var(--accent); font-weight:700; }
+  .rec-daysw:hover{ background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
   .rec-blk{ pointer-events:auto; cursor:pointer; border-left:2px solid var(--ink-faint); border-right:2px solid var(--ink-faint); }
   .hrs-row{ display:grid; grid-template-columns:92px 1fr 1fr 78px; gap:8px; align-items:center; }
   .hrs-row + .hrs-row{ margin-top:6px; }
@@ -4377,7 +4379,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-12-07-launch-59', serverBuild = '?';
+  var PAGE_BUILD = '2026-12-07-launch-60', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
