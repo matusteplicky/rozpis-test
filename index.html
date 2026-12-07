@@ -724,8 +724,10 @@
       <h2 style="margin:0;">Rozpis Inštruktori</h2>
       <p style="margin:0; color:var(--ink-dim); font-size:13px;">Prihláste sa účtom Google, ktorý je v zozname tímu.</p>
       <div id="gsiBtn" style="display:flex; justify-content:center; min-height:44px;"></div>
+      <button class="btn btn-primary" id="gateRedirect" type="button" hidden style="align-self:center;">Prihlásiť sa cez Google</button>
       <p id="gateMsg" style="margin:0; font-size:13px; color:var(--danger);"></p>
       <button class="btn" id="gateRetry" hidden>Skúsiť znova</button>
+      <details id="gateTrace" hidden style="text-align:left; font-size:12px; color:var(--ink-dim);"><summary>Podrobnosti posledného pokusu</summary><div id="gateTraceTxt" style="white-space:pre-wrap; margin-top:6px; font-size:11.5px;"></div></details>
     </div>
   </div>
 
@@ -4116,7 +4118,19 @@
   }
   var gate = document.getElementById('authGate'), gateMsg = document.getElementById('gateMsg');
   var gateRetry = document.getElementById('gateRetry'), retryLoadTimer = null, retryLoadN = 0;
-  function showGate(msg){ gate.hidden = false; gateMsg.textContent = msg || ''; gateRetry.hidden = true; }
+  function showGate(msg){ gate.hidden = false; gateMsg.textContent = msg || ''; gateRetry.hidden = true; showTrace(); }
+  // ---- sign-in trace: a few steps of the last sign-in attempt, kept in localStorage so they survive a reload (the phone may restart
+  // the page mid-way). Shown under the login button; cleared once a sign-in succeeds. Holds no tokens or e-mails, only what happened.
+  function traceLogin(step){
+    try{ var a = JSON.parse(localStorage.getItem('rozpis_trace') || '[]'); a.push(new Date().toTimeString().slice(0, 8) + '  ' + step); localStorage.setItem('rozpis_trace', JSON.stringify(a.slice(-12))); }catch(e){}
+    showTrace();
+  }
+  function clearTrace(){ try{ localStorage.removeItem('rozpis_trace'); }catch(e){} showTrace(); }
+  function showTrace(){
+    var box = document.getElementById('gateTrace'); if(!box) return;
+    var a = []; try{ a = JSON.parse(localStorage.getItem('rozpis_trace') || '[]'); }catch(e){}
+    box.hidden = !a.length; document.getElementById('gateTraceTxt').textContent = a.join('\n');
+  }
   // The server did not answer (network, sleeping phone, Apps Script hiccup). That is NOT a sign-out: the session stays, we just try again.
   function showRetry(){
     gate.hidden = false; gateMsg.textContent = 'Spojenie zlyhalo. Skúšam znova…'; gateRetry.hidden = false;
@@ -4132,7 +4146,8 @@
   // Ends the session and reloads, so no data of the previous person stays in the page.
   function leave(msg){
     storeSession(null);
-    try{ if(msg) sessionStorage.setItem('rozpis_msg', msg); }catch(e){}
+    if(msg) traceLogin('odhlásené: ' + msg);
+    try{ if(msg){ sessionStorage.setItem('rozpis_msg', msg); localStorage.setItem('rozpis_msg', msg); } }catch(e){}
     try{ google.accounts.id.disableAutoSelect(); }catch(e){}
     location.replace(location.pathname);   // reload without any query string (a test token in the URL must not loop)
   }
@@ -4206,7 +4221,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-12-06-launch-44', serverBuild = '?';
+  var PAGE_BUILD = '2026-12-07-launch-45', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
@@ -5017,6 +5032,7 @@
     S.push(['Ikona na ploche', false,
       '<p>Aby ste stránku mali vždy poruke, uložte si ju na plochu telefónu.</p>' +
       '<p><b>iPhone (Safari):</b> klepnite na ikonu <b>Zdieľať</b> (štvorec so šípkou dole), nižšie vyberte <b>Pridať na plochu</b> a potvrďte <b>Pridať</b>.</p>' +
+      '<p>V aplikácii z plochy sa prihlásite tlačidlom <b>Prihlásiť sa cez Google</b>: otvorí sa stránka Google, kde si vždy vyberiete účet, a potom sa vrátite späť.</p>' +
       '<p><b>Android (Chrome):</b> klepnite na menu <b>⋮</b> vpravo hore, vyberte <b>Pridať na plochu</b> (niekedy <b>Inštalovať aplikáciu</b>) a potvrďte <b>Pridať</b>.</p>']);
     S.push(['Kalendár', false,
       '<p>Prepínač <b>Deň / Týždeň / Mesiac</b> mení rozsah. <b>Mesiac</b> ukáže všetky dni mesiaca pod sebou; každý týždeň má hlavičku s číslom týždňa, dnešný deň je zvýraznený a tlačidlo <b>Dnes</b> naň skočí. Šípky listujú po mesiacoch. Farba tréningu hovorí, do ktorej skupiny patrí (legenda je nad kalendárom). Tréningy sa zobrazujú podľa hodín; <b>Celý deň</b> ukáže aj hodiny bez tréningov, <b>Úzke / Bežné / Široké</b> mení šírku hodiny.</p>' +
@@ -5400,21 +5416,53 @@
   });
   document.getElementById('signOutBtn').addEventListener('click', function(){ leave(''); });
   document.getElementById('outdatedReload').addEventListener('click', function(){ location.reload(); });
+  // Opened from the iPhone/Android home screen as an app: Google's sign-in popup cannot reliably hand the result back there
+  // (the page gets restarted mid-way and the sign-in is lost without a word). So that mode signs in by a full-page redirect to
+  // Google and back, always with the account chooser — no popup, and nobody ends up stuck on an account they did not mean.
+  // Needs the page address in the OAuth client's "Authorised redirect URIs" (Google Cloud → Credentials).
+  var STANDALONE = window.navigator.standalone === true || !!(window.matchMedia && matchMedia('(display-mode: standalone)').matches);
+  function pageAddress(){ return location.origin + location.pathname.replace(/index\.html$/, ''); }
+  function randHex(){ var a = new Uint8Array(16); crypto.getRandomValues(a); return Array.prototype.map.call(a, function(b){ return ('0' + b.toString(16)).slice(-2); }).join(''); }
+  function startRedirectLogin(){
+    var n = randHex(), s = randHex();
+    try{ localStorage.setItem('rozpis_oidc', JSON.stringify({n:n, s:s})); }catch(e){}
+    traceLogin('presmerovanie na Google');
+    location.href = 'https://accounts.google.com/o/oauth2/v2/auth?' + new URLSearchParams({client_id:GOOGLE_CLIENT_ID, redirect_uri:pageAddress(), response_type:'id_token',
+      scope:'openid email', nonce:n, state:s, prompt:'select_account'}).toString();
+  }
+  document.getElementById('gateRedirect').addEventListener('click', startRedirectLogin);
+  function jwtField(t, k){ try{ return JSON.parse(atob(t.split('.')[1].replace(/-/g,'+').replace(/_/g,'/')))[k]; }catch(e){ return undefined; } }
+  // Back from Google: #id_token=… (or #error=…) in the address. Returns true when a sign-in was started from it.
+  function finishRedirectLogin(){
+    if(!/[#&](id_token|error)=/.test(location.hash)) return false;
+    var hp = new URLSearchParams(location.hash.slice(1)), tok = hp.get('id_token'), err = hp.get('error'), st = null;
+    history.replaceState(null, '', location.pathname + location.search);   // the token must not stay in the address
+    try{ st = JSON.parse(localStorage.getItem('rozpis_oidc') || 'null'); localStorage.removeItem('rozpis_oidc'); }catch(e){}
+    if(err){ traceLogin('Google: ' + err); showGate(err === 'access_denied' ? 'Prihlásenie bolo zrušené.' : 'Prihlásenie cez Google sa nepodarilo (' + err + ').'); return false; }
+    if(!st || st.s !== hp.get('state') || jwtField(tok, 'nonce') !== st.n){ traceLogin('Google: odpoveď nesedí s týmto pokusom'); showGate('Prihlásenie sa nepodarilo overiť. Skúste to znova.'); return false; }
+    traceLogin('späť z Google, overuje sa na serveri');
+    showGate('Načítavam…'); login(tok); return true;
+  }
   function initGoogle(){
+    if(STANDALONE){ document.getElementById('gateRedirect').hidden = false; return; }
     if(!(window.google && google.accounts && google.accounts.id)){ setTimeout(initGoogle, 250); return; }
     google.accounts.id.initialize({client_id:GOOGLE_CLIENT_ID, auto_select:false, callback:function(r){
-      showGate('Načítavam…'); login(r.credential);
+      traceLogin('Google účet vybraný'); showGate('Načítavam…'); login(r.credential);
     }});
     google.accounts.id.renderButton(document.getElementById('gsiBtn'), {theme:'outline', size:'large', locale:'sk'});
   }
   // Google proves who you are once; the server answers with our own session token (and the first load of data).
+  var loginPending = false;
+  window.addEventListener('pagehide', function(){ if(loginPending) traceLogin('stránka sa zavrela počas prihlasovania'); });
   function login(googleToken){
+    loginPending = true; traceLogin('odoslané na server');
     safePost({op:'login', idToken:googleToken}).then(function(d){
-      if(d.ok) return applyLoad(d);
+      loginPending = false; traceLogin('server: ' + (d.ok ? 'prihlásené' : d.error + (d.unreadable ? ' (nečitateľná odpoveď)' : '')));
+      if(d.ok){ clearTrace(); return applyLoad(d); }
       if(d.error==='denied') return leave('Tento účet nie je v zozname tímu. Požiadajte recepciu o pridanie.');
       if(d.error==='bad_token') return leave('Google prihlásenie sa nepodarilo overiť. Skúste to znova.');
       if(d.error==='outdated') return;
-      showGate('Spojenie zlyhalo. Skúste to znova.');
+      showGate('Spojenie zlyhalo. Skúste to znova.'); if(STANDALONE) initGoogle();   // after a redirect sign-in no button is on screen yet
     });
   }
   document.getElementById('signOutAllBtn').addEventListener('click', function(){
@@ -5438,12 +5486,13 @@
     var msg = '', params = new URLSearchParams(location.search);
     // A link from Messenger (?slot=… opens that training, ?open=1 the open-slots list) survives signing in: it is kept until the first load has been drawn.
     try{ if(params.get('slot') || params.get('open')){ sessionStorage.setItem('rozpis_go', JSON.stringify({slot:params.get('slot') || '', open:!!params.get('open')})); history.replaceState(null, '', location.pathname); } }catch(e){}
-    try{ msg = sessionStorage.getItem('rozpis_msg') || ''; sessionStorage.removeItem('rozpis_msg'); session = localStorage.getItem('rozpis_session'); }catch(e){}
+    try{ msg = sessionStorage.getItem('rozpis_msg') || localStorage.getItem('rozpis_msg') || ''; sessionStorage.removeItem('rozpis_msg'); localStorage.removeItem('rozpis_msg'); session = localStorage.getItem('rozpis_session'); }catch(e){}
     var dev = params.get('devtoken');   // for local testing only: the real backend rejects anything that is not a genuine Google token
     if(READ_ONLY) document.body.classList.add('ro');
     if(BACKEND_URL.indexOf('PASTE')===0 || (GOOGLE_CLIENT_ID.indexOf('PASTE')===0 && !dev)){ showGate(msg || 'Aplikácia ešte nie je nastavená (adresa servera alebo Google client ID).'); return; }
     if(dev){ showGate('Načítavam…'); login(dev); return; }
-    if(session){ showGate('Načítavam…'); loadFromBackend({boot:true}); } else { showGate(msg); }
+    if(finishRedirectLogin()) return;
+    if(session){ showGate('Načítavam…'); loadFromBackend({boot:true}); } else if(gate.hidden || !gateMsg.textContent){ showGate(msg); }
     if(!session) initGoogle();
   })();
 
