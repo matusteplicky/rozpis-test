@@ -580,21 +580,19 @@
   /* Recepcia */
   .rec-bar{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px; }
   .rec-week-label{ font-weight:700; font-size:14px; min-width:140px; text-align:center; }
-  .rec-grid{ display:grid; grid-template-columns:34px repeat(7, minmax(0,1fr)); border:1px solid var(--border); border-radius:10px; overflow:hidden; background:var(--surface); }
-  .rec-day{ min-width:0; }
-  .rec-dayh{ padding:6px 3px; text-align:center; font-size:12px; font-weight:700; border-bottom:1px solid var(--border); background:var(--surface-2); min-height:46px; }
-  .rec-dayh.today{ color:var(--hot); }
-  .rec-dayh small{ display:block; font-weight:500; font-size:10px; line-height:1.25; margin-top:2px; }
-  small.gap, .rec-dayh small.gap{ color:var(--danger); }
-  .rec-col{ position:relative; border-left:1px solid var(--border-soft); cursor:cell; }
-  .rec-col.today{ background:var(--accent-soft); }
-  .rec-day.axis .rec-col{ border-left:none; }
-  .rec-hline{ position:absolute; left:0; right:0; border-top:1px solid var(--border-soft); pointer-events:none; }
-  .rec-hl{ position:absolute; right:4px; font-size:10.5px; color:var(--ink-faint); transform:translateY(-6px); }
-  .rec-shift{ position:absolute; box-sizing:border-box; border-radius:6px; padding:3px 5px; font-size:11px; line-height:1.25; overflow:hidden; cursor:pointer; border:1px solid rgba(0,0,0,.2); }
-  .rec-shift b{ display:block; font-size:12px; }
-  .rec-shift.mine{ outline:2px solid var(--hot); outline-offset:-2px; }
-  .rec-shift.past{ opacity:.6; }
+  small.gap{ color:var(--danger); }
+  .rec-opts{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
+  .rec-ruler .hrow-label{ position:sticky; left:0; z-index:5; }
+  .rec-wrap .hrow-body{ cursor:copy; }
+  .rec-wrap .hrow-ruler .hrow-body{ cursor:default; }
+  .rec-sb.mine{ outline:2px solid var(--hot); outline-offset:-2px; }
+  .rec-sb.past{ opacity:.6; }
+  .rec-gap{ position:absolute; top:0; bottom:0; background:repeating-linear-gradient(45deg, color-mix(in srgb, var(--danger) 9%, transparent) 0 7px, color-mix(in srgb, var(--danger) 3%, transparent) 7px 14px); border-left:1px dashed var(--danger); border-right:1px dashed var(--danger); color:var(--danger); font-size:10.5px; font-weight:700; padding:3px 6px; overflow:hidden; white-space:nowrap; pointer-events:none; }
+  .rec-now{ position:absolute; top:0; bottom:0; width:2px; margin-left:-1px; background:var(--danger); z-index:3; pointer-events:none; }
+  .rec-now::before{ content:''; position:absolute; top:-1px; left:-4px; width:10px; height:10px; border-radius:50%; background:var(--danger); }
+  .rec-now-past{ position:absolute; left:0; top:0; bottom:0; background:var(--surface); opacity:.45; z-index:2; pointer-events:none; }
+  .rec-now-tag{ position:absolute; top:50%; transform:translate(-50%,-50%); z-index:3; background:var(--danger); color:var(--surface); font:700 10.5px 'IBM Plex Mono', monospace; padding:1px 6px; border-radius:6px; pointer-events:none; }
+  @media (max-width:820px){ .rec-opts{ display:none; } }
   .rec-day-list{ border:1px solid var(--border); border-radius:10px; background:var(--surface); overflow:hidden; }
   .rec-lh{ display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 12px; font-size:13px; font-weight:700; background:var(--surface-2); border-top:1px solid var(--border); }
   .rec-lh:first-child{ border-top:none; }
@@ -1019,12 +1017,21 @@
           <span class="rec-week-label" id="recWeekLabel"></span>
           <button class="btn btn-sm" type="button" id="recNext" aria-label="Nasledujúci týždeň">›</button>
           <button class="btn btn-sm" type="button" id="recToday">Dnes</button>
+          <div class="tabs rec-opts" id="recMode" style="padding:3px;">
+            <button class="tab" type="button" data-mode="day">Deň</button>
+            <button class="tab active" type="button" data-mode="week">Týždeň</button>
+            <button class="tab" type="button" data-mode="month">Mesiac</button>
+          </div>
           <label class="check-field" style="font-weight:500;"><input type="checkbox" id="recOnlyMine"> Len moje</label>
           <span style="flex:1;"></span>
+          <div class="rec-opts">
+            <div class="subtabs" id="recZoom" title="Šírka hodiny"><button class="subtab" type="button" data-px="110">Úzke</button><button class="subtab active" type="button" data-px="150">Bežné</button><button class="subtab" type="button" data-px="200">Široké</button></div>
+            <button class="btn btn-sm" type="button" id="recFullDay" title="Zobraziť celý deň, nielen hodiny recepcie">Celý deň</button>
+          </div>
           <button class="btn btn-primary btn-sm" type="button" id="recAdd">+ Nová smena</button>
         </div>
         <div id="recGrid"></div>
-        <div class="stmt-note">Smeny na recepcii (nie tréningy). Vaše smeny sú orámované oranžovo. Červený text pod dňom ukazuje čas, keď nikto nie je na recepcii (zatiaľ 7:00–22:00).</div>
+        <div class="stmt-note">Smeny na recepcii (nie tréningy). Vaše smeny sú orámované oranžovo. Červené šrafované pásmo ukazuje čas, keď nikto nie je na recepcii (zatiaľ 7:00–22:00). Klepnutím do voľného miesta v riadku pridáte smenu.</div>
       </div>
       <div id="rec-report" hidden>
         <div class="row2" style="flex-wrap:wrap; align-items:flex-end; margin-bottom:10px;">
@@ -5592,9 +5599,10 @@
   // ---------- Recepcia: shifts at the reception desk ----------
   // Separate from the trainings on purpose (own server tab "Reception", own ops: shifts / shiftsave / recflag), so none of the
   // training machinery above can be disturbed by it. One shift = one person from – to. Hours for the report = shifts that have ended.
-  var REC_OPEN = 7*60, REC_CLOSE = 22*60, REC_PX = 44;   // the desk's day for now (7:00–22:00); later this comes from the opening hours
+  var REC_OPEN = 7*60, REC_CLOSE = 22*60;   // the desk's day for now (7:00–22:00); later this comes from the opening hours
   var REC_COLORS = ['blue','orange','green','purple','teal','pink','red','yellow'];
-  var rec = {enabled:null, shifts:[], people:[], roster:[], covFrom:'', covTo:'', busy:false, again:null, err:'', sub:'week', week:isoOf(startOfWeek(TODAY)), onlyMine:false, loadedAt:0, landed:false, pending:null, phone:isPhoneList()};
+  var rec = {enabled:null, shifts:[], people:[], roster:[], covFrom:'', covTo:'', busy:false, again:null, err:'', sub:'week', mode:'week', anchor:TODAY, hourPx:150, fullDay:false, follow:true, onlyMine:false, loadedAt:0, landed:false, pending:null, phone:isPhoneList()};
+  try{ var rz = Number(localStorage.getItem('rozpis_hourpx')); if(rz === 110 || rz === 150 || rz === 200) rec.hourPx = rz; rec.fullDay = localStorage.getItem('rozpis_rec_fullday') === '1'; }catch(e){}
   var recTabBtn = document.getElementById('recTabBtn'), recView = document.getElementById('view-reception');
   var shiftOverlay = document.getElementById('shiftOverlay'), shEditing = null, shDown = false;
 
@@ -5709,68 +5717,120 @@
     if(!g.length) return '';
     return 'Bez obsadenia ' + g.slice(0, 2).map(function(x){ return recHM(x[0]) + '–' + recHM(x[1]); }).join(', ') + (g.length > 2 ? ' …' : '');
   }
-  // side-by-side lanes for shifts that overlap in time
-  function recLanes(list){
-    var clusters = [], cur = null;
+  // overlapping shifts go on separate lines of the day's row, like the trainings calendar
+  function recPack(list){
+    var ends = [], out = [];
     list.forEach(function(s){
-      var a = toMin(s.start), b = toMin(s.end);
-      if(!cur || a >= cur.end){ cur = {end:b, lanes:[], items:[]}; clusters.push(cur); }
-      var lane = 0; while(cur.lanes[lane] !== undefined && cur.lanes[lane] > a) lane++;
-      cur.lanes[lane] = b; cur.end = Math.max(cur.end, b); cur.items.push({s:s, lane:lane});
+      var a = toMin(s.start), b = toMin(s.end), l = 0;
+      while(ends[l] !== undefined && ends[l] > a) l++;
+      ends[l] = b; out.push({s:s, lane:l});
     });
-    var out = []; clusters.forEach(function(c){ c.items.forEach(function(it){ out.push({s:it.s, lane:it.lane, of:c.lanes.length}); }); });
-    return out;
+    return {items:out, lanes:Math.max(1, ends.length)};
   }
   function recVisible(date){ return recShiftsOn(date).filter(function(s){ return !rec.onlyMine || s.personId === me.id; }); }
+  function recMode(){ return rec.phone ? 'week' : rec.mode; }
+  function recDates(){
+    var mode = recMode(), a = rec.anchor, out = [], i;
+    if(mode === 'day') return [a];
+    if(mode === 'month'){ var d = new Date(a + 'T00:00:00'), n = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate(); for(i = 1; i <= n; i++) out.push(isoOf(new Date(d.getFullYear(), d.getMonth(), i))); return out; }
+    var st = isoOf(startOfWeek(a)); for(i = 0; i < 7; i++) out.push(addDays(st, i)); return out;
+  }
+  function recLabel(){
+    var mode = recMode(), a = rec.anchor;
+    if(mode === 'day') return fmtDateLabel(a);
+    if(mode === 'month') return monthLabel(new Date(a + 'T00:00:00'));
+    return weekRangeLabel(startOfWeek(a));
+  }
+  function recStep(dir){
+    var mode = recMode();
+    if(mode === 'day') rec.anchor = addDays(rec.anchor, dir);
+    else if(mode === 'week') rec.anchor = addDays(rec.anchor, 7 * dir);
+    else { var d = new Date(rec.anchor + 'T00:00:00'); d.setDate(1); d.setMonth(d.getMonth() + dir); var iso = isoOf(d); rec.anchor = iso.slice(0, 7) === TODAY.slice(0, 7) ? TODAY : iso; }
+    rec.follow = true; recDrawWeek();
+  }
+  var REC_LANE = 62, REC_PAD = 8, REC_LABEL = 76;
   function recDrawWeek(){
-    var box = document.getElementById('recGrid'), dates = [], i;
-    for(i = 0; i < 7; i++) dates.push(addDays(rec.week, i));
-    document.getElementById('recWeekLabel').textContent = weekRangeLabel(new Date(rec.week + 'T00:00:00'));
+    var box = document.getElementById('recGrid'), dates = recDates(), i;
+    document.getElementById('recWeekLabel').textContent = recLabel();
     document.getElementById('recOnlyMine').checked = rec.onlyMine;
+    document.querySelectorAll('#recMode .tab').forEach(function(b){ b.classList.toggle('active', b.dataset.mode === rec.mode); });
+    document.querySelectorAll('#recZoom .subtab').forEach(function(b){ b.classList.toggle('active', Number(b.dataset.px) === rec.hourPx); });
+    document.getElementById('recFullDay').classList.toggle('btn-primary', rec.fullDay);
     if(rec.enabled === null){ box.innerHTML = '<div class="agenda-empty">' + (rec.err ? esc(rec.err) : 'Načítavam…') + '</div>'; return; }
-    if(!recCovered(dates[0], dates[6])){ box.innerHTML = '<div class="agenda-empty">Načítavam…</div>'; recEnsure(addDays(dates[0], -14), addDays(dates[6], 28), recDrawWeek); return; }
+    var first = dates[0], last = dates[dates.length - 1];
+    if(!recCovered(first, last)){ box.innerHTML = '<div class="agenda-empty">Načítavam…</div>'; recEnsure(addDays(first, -14), addDays(last, 28), recDrawWeek); return; }
     var html;
     if(rec.phone){
       html = '<div class="rec-day-list">' + dates.map(function(date){
-        var list = recVisible(date), gap = recGapText(date), d = new Date(date + 'T00:00:00');
+        var list = recVisible(date), gap = recGapText(date);
         return '<div class="rec-lh' + (date === TODAY ? ' today' : '') + '"><span>' + esc(fmtReportDate(date)) + (gap ? '<small class="gap">' + esc(gap) + '</small>' : '') + '</span>' +
           (recCanWrite() ? '<button class="btn btn-sm" type="button" data-add="' + date + '">+ Smena</button>' : '') + '</div>' +
           (list.length ? list.map(function(s){
             return '<div class="rec-li' + (s.personId === me.id ? ' mine' : '') + '" data-id="' + esc(s.id) + '"><span class="rec-dot" style="background:var(--swatch-' + recColor(s.personId) + ')"></span><b>' + s.start + '–' + s.end + '</b><span>' + esc(s.personName) + '</span>' + (s.notes ? '<small>' + esc(s.notes) + '</small>' : '') + '</div>';
           }).join('') : '<div class="rec-li none">Nikto</div>');
       }).join('') + '</div>';
-    } else {
-      var all = []; dates.forEach(function(d){ all = all.concat(recVisible(d)); });
-      var lo = REC_OPEN, hi = REC_CLOSE;
-      all.forEach(function(s){ lo = Math.min(lo, Math.floor(toMin(s.start) / 60) * 60); hi = Math.max(hi, Math.ceil(toMin(s.end) / 60) * 60); });
-      var H = (hi - lo) / 60, h = H * REC_PX, hours = '';
-      for(var m = lo; m <= hi; m += 60) hours += '<span class="rec-hl" style="top:' + ((m - lo) / 60 * REC_PX) + 'px">' + recHM(m).slice(0, 2) + '</span>';
-      var lines = ''; for(var k = 0; k < H; k++) lines += '<div class="rec-hline" style="top:' + (k * REC_PX) + 'px"></div>';
-      html = '<div class="rec-grid"><div class="rec-day axis"><div class="rec-dayh"></div><div class="rec-col" style="height:' + h + 'px; cursor:default;">' + hours + '</div></div>' + dates.map(function(date){
-        var d = new Date(date + 'T00:00:00'), gap = recGapText(date);
-        var blocks = recLanes(recVisible(date)).map(function(x){
-          var s = x.s, top = (toMin(s.start) - lo) / 60 * REC_PX, ht = Math.max(18, (toMin(s.end) - toMin(s.start)) / 60 * REC_PX - 2), c = recColor(s.personId);
-          return '<div class="rec-shift' + (s.personId === me.id ? ' mine' : '') + (recEnded(s) ? ' past' : '') + '" data-id="' + esc(s.id) + '" style="top:' + top + 'px; height:' + ht + 'px; left:calc(' + (x.lane * 100 / x.of) + '% + 1px); width:calc(' + (100 / x.of) + '% - 2px); background:var(--swatch-' + c + '); color:var(--swatch-' + c + '-ink);" title="' + esc(s.personName + ' ' + s.start + '–' + s.end + (s.notes ? ' · ' + s.notes : '')) + '"><b>' + esc(s.personName) + '</b>' + s.start + '–' + s.end + '</div>';
-        }).join('');
-        return '<div class="rec-day"><div class="rec-dayh' + (date === TODAY ? ' today' : '') + '">' + weekdayShort(d) + ' ' + d.getDate() + '.' + (d.getMonth() + 1) + '.' + (gap ? '<small class="gap">' + esc(gap) + '</small>' : '') + '</div><div class="rec-col' + (date === TODAY ? ' today' : '') + '" data-date="' + date + '" data-lo="' + lo + '" style="height:' + h + 'px;">' + lines + blocks + '</div></div>';
-      }).join('') + '</div>';
+      box.innerHTML = html; return;
     }
-    box.innerHTML = html;
+    // the visible hours: the desk's day, widened when a shift reaches outside it (or all day)
+    var lo = REC_OPEN, hi = REC_CLOSE;
+    if(rec.fullDay){ lo = 0; hi = 1440; }
+    else dates.forEach(function(d){ recVisible(d).forEach(function(s){ lo = Math.min(lo, Math.floor(toMin(s.start) / 60) * 60); hi = Math.max(hi, Math.ceil(toMin(s.end) / 60) * 60); }); });
+    var hours = (hi - lo) / 60, avail = Math.max(300, (box.clientWidth || 900) - REC_LABEL);
+    var pxh = Math.max(rec.hourPx, avail / hours), bodyW = Math.round(hours * pxh);
+    function xOf(min){ return (min - lo) / 60 * pxh; }
+    var old = document.getElementById('recScroll'), keep = old ? old.scrollLeft : 0;
+    var nm = new Date().getHours() * 60 + new Date().getMinutes();
+    var ruler = '<div class="hrow hrow-ruler rec-ruler"><div class="hrow-label"></div><div class="hrow-body">';
+    for(var m = Math.ceil(lo / 60) * 60; m <= hi; m += 60) ruler += '<div class="hour-label" style="left:' + xOf(m) + 'px;' + (m === hi ? ' transform:translate(-100%,-50%);' : '') + '">' + recHM(m) + '</div>';
+    var todayShown = dates.indexOf(TODAY) >= 0 && nm >= lo && nm <= hi;
+    if(todayShown) ruler += '<div class="rec-now-tag" style="left:' + xOf(nm) + 'px;">' + recHM(nm) + '</div>';
+    ruler += '</div></div>';
+    var rows = dates.map(function(date, idx){
+      var d = new Date(date + 'T00:00:00'), sep = '';
+      if(rec.mode === 'month' && (idx === 0 || d.getDay() === 1)){
+        var k = idx; while(k + 1 < dates.length && new Date(dates[k + 1] + 'T00:00:00').getDay() !== 1) k++;
+        var e = new Date(dates[k] + 'T00:00:00');
+        sep = '<div class="week-sep"><span>Týždeň ' + isoWeek(date) + ' &middot; ' + d.getDate() + '.' + (k > idx ? '–' + e.getDate() + '.' : '') + ' ' + (d.getMonth() + 1) + '.</span></div>';
+      }
+      var pk = recPack(recVisible(date)), gaps = '';
+      if(date >= TODAY && !rec.onlyMine) recGaps(recShiftsOn(date)).forEach(function(g){
+        var a = Math.max(g[0], lo), b = Math.min(g[1], hi);
+        if(b > a) gaps += '<div class="rec-gap" style="left:' + xOf(a) + 'px; width:' + (xOf(b) - xOf(a)) + 'px;" title="Nikto na recepcii ' + recHM(g[0]) + '–' + recHM(g[1]) + '">Bez obsadenia</div>';
+      });
+      var blocks = pk.items.map(function(x){
+        var s = x.s, c = recColor(s.personId);
+        return '<div class="session-block rec-sb' + (s.personId === me.id ? ' mine' : '') + (recEnded(s) ? ' past' : '') + '" data-id="' + esc(s.id) + '" style="left:' + xOf(toMin(s.start)) + 'px; width:' + ((toMin(s.end) - toMin(s.start)) / 60 * pxh) + 'px; top:' + (x.lane * REC_LANE) + 'px; height:' + (REC_LANE - 4) + 'px; background-color:var(--swatch-' + c + '); color:var(--swatch-' + c + '-ink);" title="' + esc(s.personName + ' ' + s.start + '–' + s.end + (s.notes ? ' · ' + s.notes : '')) + '">' +
+          '<div class="sb-type"><span class="sb-time">' + s.start + '–' + s.end + '</span> &middot; ' + esc(s.personName) + '</div>' + (s.notes ? '<div class="sb-trainers">' + esc(s.notes) + '</div>' : '') + '</div>';
+      }).join('');
+      var now = '';
+      if(date === TODAY && todayShown) now = '<div class="rec-now-past" style="width:' + xOf(nm) + 'px;"></div><div class="rec-now" style="left:' + xOf(nm) + 'px;"></div>';
+      return sep + '<div class="hrow cal-dayrow' + (dates.length > 1 && idx % 2 ? ' day-alt' : '') + (dates.length > 1 && date === TODAY ? ' is-today' : '') + '">' +
+        '<div class="hrow-label"><span class="hrl-dow">' + weekdayShort(d) + '</span>' + d.getDate() + '/' + (d.getMonth() + 1) + '</div>' +
+        '<div class="hrow-body" data-date="' + date + '" style="height:' + (pk.lanes * REC_LANE + REC_PAD) + 'px;">' + gaps + blocks + now + '</div></div>';
+    }).join('');
+    box.innerHTML = '<div class="cal-grid-wrap rec-wrap" id="recWrap" style="display:flex; --hour-px:' + pxh + 'px; --body-w:' + bodyW + 'px; --rows-w:' + (bodyW + REC_LABEL) + 'px; --grid-off:' + (((60 - (lo % 60)) % 60) / 60 * pxh) + 'px;"><div class="cal-scroll" id="recScroll"><div class="cal-rows">' + ruler + rows + '</div></div></div>';
+    var sc = document.getElementById('recScroll');
+    sc.dataset.lo = lo; sc.dataset.pxh = pxh;
+    if(rec.follow){ sc.scrollLeft = (dates.indexOf(TODAY) >= 0 && dates.length > 1 || dates.length === 1 && dates[0] === TODAY) ? Math.max(0, xOf(Math.max(lo, nm)) - pxh) : 0; rec.follow = false; }
+    else sc.scrollLeft = keep;
   }
   document.getElementById('recGrid').addEventListener('click', function(e){
-    var el = e.target.closest('.rec-shift, .rec-li[data-id]'); if(el){ recOpenDialog(el.dataset.id); return; }
+    var el = e.target.closest('.rec-sb, .rec-li[data-id]'); if(el){ recOpenDialog(el.dataset.id); return; }
     var add = e.target.closest('[data-add]'); if(add){ if(recCanWrite()) recOpenNew(add.dataset.add); return; }
-    var col = e.target.closest('.rec-col[data-date]');
-    if(col && recCanWrite()){
-      var y = e.clientY - col.getBoundingClientRect().top, min = Math.floor((Number(col.dataset.lo) + y / REC_PX * 60) / 30) * 30;
-      recOpenNew(col.dataset.date, recHM(Math.max(0, Math.min(min, 22 * 60))));
+    var body = e.target.closest('.hrow-body[data-date]'), sc = document.getElementById('recScroll');
+    if(body && sc && recCanWrite()){
+      var x = Math.max(0, e.clientX - body.getBoundingClientRect().left), min = Math.floor((Number(sc.dataset.lo) + x / Number(sc.dataset.pxh) * 60) / 30) * 30;
+      recOpenNew(body.dataset.date, recHM(Math.max(0, Math.min(min, 23 * 60 + 30))));
     }
   });
-  document.getElementById('recPrev').addEventListener('click', function(){ rec.week = addDays(rec.week, -7); recDrawWeek(); });
-  document.getElementById('recNext').addEventListener('click', function(){ rec.week = addDays(rec.week, 7); recDrawWeek(); });
-  document.getElementById('recToday').addEventListener('click', function(){ rec.week = isoOf(startOfWeek(TODAY)); recDrawWeek(); });
+  document.getElementById('recPrev').addEventListener('click', function(){ recStep(-1); });
+  document.getElementById('recNext').addEventListener('click', function(){ recStep(1); });
+  document.getElementById('recToday').addEventListener('click', function(){ rec.anchor = TODAY; rec.follow = true; recDrawWeek(); });
+  document.getElementById('recMode').addEventListener('click', function(e){ var b = e.target.closest('.tab'); if(!b) return; rec.mode = b.dataset.mode; rec.follow = true; track('rec_mode_' + rec.mode); recDrawWeek(); });
+  document.getElementById('recZoom').addEventListener('click', function(e){ var b = e.target.closest('.subtab'); if(!b) return; rec.hourPx = Number(b.dataset.px); try{ localStorage.setItem('rozpis_hourpx', String(rec.hourPx)); }catch(x){} recDrawWeek(); });
+  document.getElementById('recFullDay').addEventListener('click', function(){ rec.fullDay = !rec.fullDay; try{ localStorage.setItem('rozpis_rec_fullday', rec.fullDay ? '1' : '0'); }catch(x){} rec.follow = true; recDrawWeek(); });
   document.getElementById('recOnlyMine').addEventListener('change', function(){ rec.onlyMine = this.checked; recDrawWeek(); });
-  document.getElementById('recAdd').addEventListener('click', function(){ recOpenNew(TODAY >= rec.week && TODAY <= addDays(rec.week, 6) ? TODAY : rec.week); });
+  document.getElementById('recAdd').addEventListener('click', function(){ var ds = recDates(); recOpenNew(ds.indexOf(TODAY) >= 0 ? TODAY : ds[0]); });
   document.getElementById('recSubtabs').addEventListener('click', function(e){
     var b = e.target.closest('.subtab'); if(!b || b.hidden) return;
     track('rec_' + b.dataset.sub); recShowSub(b.dataset.sub); recRender();
