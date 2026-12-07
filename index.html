@@ -4377,7 +4377,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-12-07-launch-58', serverBuild = '?';
+  var PAGE_BUILD = '2026-12-07-launch-59', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
@@ -5214,7 +5214,7 @@
     if(recCanOpen()) S.push(['Recepcia', false,
       '<p>Záložka <b>Recepcia</b> je rozpis <b>smien na recepcii</b> (nie tréningov). <b>Rozpis</b> ukazuje týždeň: stĺpec je deň, farebný pás je smena jedného človeka, vaše smeny sú orámované oranžovo. Červený text pod dňom ukazuje čas, keď nikto nie je na recepcii (zatiaľ 7:00–22:00).</p>' +
       '<p>Smenu pridáte tlačidlom <b>+ Nová smena</b> alebo kliknutím na prázdne miesto v stĺpci dňa; zadáte <b>Od</b> a <b>Do</b>. <b>Opakovať každý týždeň</b> vytvorí rovnakú smenu aj v ďalších týždňoch. ' + (admin ? 'Recepcia a majiteľ zapisujú smeny komukoľvek a môžu opraviť aj skončenú smenu (oprava odpracovaných hodín).' : 'Zapisujete a meníte len svoje smeny, kým neskončili; skončenú smenu opraví recepcia alebo majiteľ.') + ' Dve smeny tej istej osoby sa v rovnakom čase nedajú.</p>' +
-      '<p><b>Výkaz</b> je mesačný prehľad odpracovaných hodín na recepcii (počítajú sa len skončené smeny), s CSV a tlačou/PDF. Ak ste aj tréner, uvidíte pod ním aj hodiny z tréningov.</p>' +
+      '<p><b>Výkaz</b> je mesačný prehľad odpracovaných hodín na recepcii (počítajú sa len skončené smeny), s CSV a tlačou/PDF. Hore je súhrn: hodiny v pracovné dni a osobitne hodiny cez víkendy a sviatky (podľa zákona o sviatkoch; Veľká noc sa počíta sama). Pod ním sú podrobnosti na kontrolu; recepcia/majiteľ môže pri dni prepnúť, či sa počíta ako bežný alebo ako víkend/sviatok (uloží sa len v tomto prehliadači). Ak ste aj tréner, uvidíte pod ním aj hodiny z tréningov.</p>' +
       (admin ? '<p><b>Kto je na recepcii</b>: <b>Áno</b> = osoba môže mať smeny (ak je tréner, ostáva ním), <b>Iba recepcia</b> = osoba nie je tréner (nedá sa priradiť na tréning, tréningy len vidí).</p>' : '')]);
     S.push(['Reporty', false,
       '<p><b>Na potvrdenie</b> ukazuje predbežné tréningy, ktoré treba potvrdiť (zavolajte klientovi; číslo sa dá kliknúť). „Potvrdiť“ potvrdí daný tréning hneď (pri opakovanom sa opýta, či len tento, alebo aj budúce). Pri takých tréningoch sa hore zobrazí aj výstraha. <b>Chýba tréner</b> ukazuje tréningy, ktoré ešte potrebujú trénera. <b>Konflikty</b> hľadá prekrývajúce sa tréningy trénera. ' + (admin ? '<b>Jeden tréner</b> ukáže tréningy Vertigo vybraného trénera (hodiny a zoznam) a ' : '<b>Moje tréningy</b> a ') + '<b>Súkromné</b> sú zoznamy po mesiacoch' + (admin ? '' : ' (len vaše)') + '. <b>Vyťaženosť</b> ukazuje počet ľudí v telocvični po hodinách. <b>Výkaz</b> zobrazí odtrénované hodiny trénera za mesiac po dňoch (na faktúru); dá sa stiahnuť ako CSV alebo vytlačiť či uložiť ako PDF.</p>' +
@@ -6097,6 +6097,33 @@
 
   // ---- Výkaz: hours worked at the desk in a month (shifts that have ended), next to the person's training hours ----
   var recRepTouched = false;
+  // Rest days under the Slovak Act 241/1993 (checked against the wording in force from 29. 10. 2026, slov-lex.sk).
+  // 1. 9., 28. 10. and 17. 11. are state holidays but NOT rest days, so they are not here. 8. 5. and 15. 9. are rest days except in 2026 (§ 4b).
+  // The 24. 12. is a rest day by law (work after 12:00 is the thing the Labour Code limits); the report counts the whole day, and a day can be switched in the report.
+  var REC_FIXED_DAYS = {'01-01':'Deň vzniku SR', '01-06':'Traja králi', '05-01':'Sviatok práce', '05-08':'Deň víťazstva nad fašizmom', '07-05':'Cyril a Metod', '08-29':'Výročie SNP', '09-15':'Sedembolestná Panna Mária', '11-01':'Všetkých svätých', '12-24':'Štedrý deň', '12-25':'1. sviatok vianočný', '12-26':'2. sviatok vianočný'};
+  var recHolCache = {};
+  function recEaster(y){   // Gregorian Easter Sunday (Meeus/Jones/Butcher)
+    var a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25), g = Math.floor((b - f + 1) / 3),
+        h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4, l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
+        mo = Math.floor((h + l - 7 * m + 114) / 31), da = ((h + l - 7 * m + 114) % 31) + 1;
+    return new Date(y, mo - 1, da);
+  }
+  function recHolidays(y){
+    if(recHolCache[y]) return recHolCache[y];
+    var out = {}, k;
+    for(k in REC_FIXED_DAYS){ if(y === 2026 && (k === '05-08' || k === '09-15')) continue; out[y + '-' + k] = REC_FIXED_DAYS[k]; }
+    var e = recEaster(y), gf = new Date(e), em = new Date(e); gf.setDate(e.getDate() - 2); em.setDate(e.getDate() + 1);
+    out[isoOf(gf)] = 'Veľký piatok'; out[isoOf(em)] = 'Veľkonočný pondelok';
+    return (recHolCache[y] = out);
+  }
+  function recDayOv(){ try{ return JSON.parse(localStorage.getItem('rozpis_rec_dayov') || '{}') || {}; }catch(e){ return {}; } }
+  // what a day counts as in the report: {extra:bool, why:'Sobota' | 'Veľký piatok' | '', auto:bool (the default), changed:bool}
+  function recDayKind(date){
+    var d = new Date(date + 'T00:00:00'), dow = d.getDay(), hol = recHolidays(d.getFullYear())[date] || '';
+    var why = hol || (dow === 6 ? 'sobota' : dow === 0 ? 'nedeľa' : ''), auto = !!why, ov = recDayOv()[date];
+    var extra = ov === 'x' ? true : ov === 'n' ? false : auto;
+    return {extra:extra, why:why, auto:auto, changed:extra !== auto};
+  }
   function recMonthEnd(month){ var p = month.split('-'); return isoOf(new Date(+p[0], +p[1], 0)); }
   function recRepMonths(){
     var out = [], d = new Date(TODAY + 'T00:00:00'); d.setDate(1);
@@ -6122,28 +6149,36 @@
   function recRepModel(){
     var admin = recIsAdmin(), pid = admin ? document.getElementById('recRepPerson').value : me.id, month = document.getElementById('recRepMonth').value;
     var mine = rec.shifts.filter(function(s){ return s.personId === pid && ym(s.date) === month; }).sort(function(a, b){ return a.date === b.date ? toMin(a.start) - toMin(b.start) : a.date.localeCompare(b.date); });
-    var done = mine.filter(recEnded), days = [], total = 0;
+    var done = mine.filter(recEnded), days = [], total = 0, wkMins = 0, exMins = 0;
     done.forEach(function(s){
       var mins = toMin(s.end) - toMin(s.start); total += mins;
       var d = days.length ? days[days.length - 1] : null;
-      if(!d || d.date !== s.date){ d = {date:s.date, mins:0, items:[]}; days.push(d); }
+      if(!d || d.date !== s.date){ d = {date:s.date, mins:0, items:[], kind:recDayKind(s.date)}; days.push(d); }
       d.mins += mins; d.items.push({s:s, mins:mins});
+      if(d.kind.extra) exMins += mins; else wkMins += mins;
     });
     var tr = sessions.filter(function(s){ return ym(s.date) === month && s.trainerIds.indexOf(pid) !== -1 && !isMaskedForViewer(s) && s.status !== 'cancelled' && stmtDone(s); });
     function sum(l){ return l.reduce(function(acc, s){ return acc + toMin(s.end) - toMin(s.start); }, 0); }
     var gym = tr.filter(isGymSession), priv = tr.filter(isPrivateSession);
-    return {pid:pid, name:recPersonName(pid), month:month, days:days, total:total, count:done.length, open:mine.length - done.length,
+    return {pid:pid, name:recPersonName(pid), month:month, days:days, total:total, wkMins:wkMins, exMins:exMins, count:done.length, open:mine.length - done.length,
             gym:gym, priv:priv, gymMins:sum(gym), privMins:sum(priv)};
   }
-  function recRepHtml(m){
+  function recRepHtml(m, edit){
     var head = '<div class="stmt-title">Výkaz odpracovaných hodín</div><div class="stmt-meta"><b>' + esc(m.name) + '</b> · ' + esc(monthLabel(m.month)) + ' · vygenerované ' + esc(fmtShortDate(TODAY)) + '</div>';
     var body = '';
     if(m.count){
+      var nWk = 0, nEx = 0; m.days.forEach(function(d){ if(d.kind.extra) nEx++; else nWk++; });
+      body += '<div class="stmt-sec"><h3>Súhrn recepcie</h3><table class="stmt"><tbody>' +
+        '<tr><td>Pracovné dni (' + nWk + ' ' + (nWk === 1 ? 'deň' : (nWk < 5 && nWk > 0 ? 'dni' : 'dní')) + ')</td><td class="num">' + stmtDec(m.wkMins) + ' h</td></tr>' +
+        '<tr><td>Víkendy a sviatky (' + nEx + ' ' + (nEx === 1 ? 'deň' : (nEx < 5 && nEx > 0 ? 'dni' : 'dní')) + ')</td><td class="num">' + stmtDec(m.exMins) + ' h</td></tr>' +
+        '<tr class="t"><td>Spolu recepcia</td><td class="num">' + stmtDec(m.total) + ' h</td></tr></tbody></table></div>';
       var rows = m.days.map(function(d){
-        return '<tr class="d"><td colspan="2">' + esc(fmtReportDate(d.date)) + '</td><td class="num">' + stmtDec(d.mins) + '</td></tr>' +
+        var k = d.kind, tag = k.extra ? ' <small>· ' + (k.why ? esc(k.why) : 'označený ručne') + (k.changed ? ' (zmenené ručne)' : '') + '</small>' : (k.changed ? ' <small>· ' + esc(k.why) + ' – počíta sa ako bežný deň (zmenené ručne)</small>' : '');
+        var sw = edit ? ' <button type="button" class="btn btn-sm rec-daysw" data-d="' + d.date + '" title="Prepnúť, či sa deň počíta ako víkend/sviatok">' + (k.extra ? 'počítať ako bežný' : 'počítať ako víkend/sviatok') + '</button>' : '';
+        return '<tr class="d"><td colspan="2">' + esc(fmtReportDate(d.date)) + (k.extra ? ' ★' : '') + tag + sw + '</td><td class="num">' + stmtDec(d.mins) + '</td></tr>' +
           d.items.map(function(it){ return '<tr><td style="white-space:nowrap;">' + it.s.start + '–' + it.s.end + '</td><td>' + (it.s.notes ? '<small>' + esc(it.s.notes) + '</small>' : '') + '</td><td class="num">' + stmtDec(it.mins) + '</td></tr>'; }).join('');
       }).join('');
-      body += '<div class="stmt-sec"><h3>Recepcia</h3><table class="stmt"><tbody>' + rows + '<tr class="t"><td colspan="2">Spolu recepcia: ' + m.count + ' ' + (m.count === 1 ? 'smena' : (m.count < 5 ? 'smeny' : 'smien')) + ' (' + stmtHM(m.total) + ')</td><td class="num">' + stmtDec(m.total) + ' h</td></tr></tbody></table></div>';
+      body += '<div class="stmt-sec"><h3>Podrobnosti (na kontrolu)</h3><table class="stmt"><tbody>' + rows + '<tr class="t"><td colspan="2">Spolu recepcia: ' + m.count + ' ' + (m.count === 1 ? 'smena' : (m.count < 5 ? 'smeny' : 'smien')) + ' (' + stmtHM(m.total) + ')</td><td class="num">' + stmtDec(m.total) + ' h</td></tr></tbody></table></div>';
     }
     if(m.gym.length || m.priv.length){
       var t = '<tr><td>Recepcia</td><td class="num">' + stmtDec(m.total) + '</td></tr><tr><td>Tréningy Vertigo (' + m.gym.length + ')</td><td class="num">' + stmtDec(m.gymMins) + '</td></tr>' +
@@ -6161,19 +6196,27 @@
     if(!recCovered(f, t)){ box.innerHTML = '<div class="agenda-empty">Načítavam…</div>'; recEnsure(f, t, recDrawReport); return; }
     loadArchiveMonths([month], recDrawReport);
     if(recIsAdmin() && !document.getElementById('recRepPerson').value){ box.innerHTML = '<div class="agenda-empty">Vyberte osobu.</div>'; return; }
-    box.innerHTML = recRepHtml(recRepModel());
+    box.innerHTML = recRepHtml(recRepModel(), recIsAdmin());
   }
+  document.getElementById('recRepBody').addEventListener('click', function(e){
+    var b = e.target.closest ? e.target.closest('.rec-daysw') : null; if(!b || !recIsAdmin()) return;
+    var date = b.getAttribute('data-d'), k = recDayKind(date), ov = recDayOv();
+    var want = !k.extra;                                   // what the day should count as now
+    if(want === k.auto) delete ov[date]; else ov[date] = want ? 'x' : 'n';
+    try{ localStorage.setItem('rozpis_rec_dayov', JSON.stringify(ov)); }catch(err){}
+    recDrawReport();
+  });
   document.getElementById('recRepMonth').addEventListener('change', function(){ recRepTouched = true; recDrawReport(); });
   document.getElementById('recRepPerson').addEventListener('change', recDrawReport);
   document.getElementById('recRepCsv').addEventListener('click', function(){
     var m = recRepModel(), rows = [];
-    m.days.forEach(function(d){ d.items.forEach(function(it){ rows.push({date:it.s.date, start:it.s.start, end:it.s.end, mins:it.mins, kind:'Recepcia', detail:it.s.notes}); }); });
+    m.days.forEach(function(d){ d.items.forEach(function(it){ rows.push({date:it.s.date, start:it.s.start, end:it.s.end, mins:it.mins, kind:'Recepcia', detail:it.s.notes, dayType:(d.kind.extra ? 'Víkend/sviatok' : 'Pracovný deň') + (d.kind.why ? ' (' + d.kind.why + ')' : '')}); }); });
     m.gym.forEach(function(s){ rows.push({date:s.date, start:s.start, end:s.end, mins:toMin(s.end) - toMin(s.start), kind:'Vertigo', detail:s.clientName || s.type}); });
     m.priv.forEach(function(s){ rows.push({date:s.date, start:s.start, end:s.end, mins:toMin(s.end) - toMin(s.start), kind:'Súkromné', detail:s.clientName || s.type}); });
     if(!rows.length){ toast('V tomto mesiaci nie sú žiadne odpracované hodiny.'); return; }
     rows.sort(function(a, b){ return a.date === b.date ? toMin(a.start) - toMin(b.start) : a.date.localeCompare(b.date); });
-    var lines = ['Dátum;Začiatok;Koniec;Hodiny;Druh;Osoba;Detail'];
-    rows.forEach(function(r){ lines.push([r.date, r.start, r.end, String(Math.round(r.mins / 60 * 100) / 100), r.kind, m.name, r.detail || ''].map(csvEscape).join(';')); });
+    var lines = ['Dátum;Začiatok;Koniec;Hodiny;Druh;Osoba;Detail;Typ dňa'];
+    rows.forEach(function(r){ lines.push([r.date, r.start, r.end, String(Math.round(r.mins / 60 * 100) / 100), r.kind, m.name, r.detail || '', r.dayType || ''].map(csvEscape).join(';')); });
     var slug = m.name.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || 'osoba';
     downloadCsv('vykaz-hodin-' + slug + '-' + m.month + '.csv', lines.join('\r\n'));
   });
