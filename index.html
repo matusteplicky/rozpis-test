@@ -597,6 +597,26 @@
   .rec-wrap .hrow-body{ cursor:copy; }
   .rec-wrap .hrow-ruler .hrow-body{ cursor:default; }
   .rec-sb.mine{ outline:2px solid var(--hot); outline-offset:-2px; }
+  #shiftOverlay .modal-foot{ flex-wrap:wrap; gap:8px; }
+  #shiftEditActions{ flex-wrap:wrap; }
+  .rec-sb.open{ background:transparent !important; color:var(--danger) !important; border:2px dashed var(--danger); }
+  .rec-sb.tbc{ box-shadow:inset 0 0 0 3px var(--warning); }
+  .rec-sb .rec-pill{ position:absolute; top:2px; right:4px; background:var(--warning); color:#fff; font-size:10px; font-weight:800; line-height:1; padding:2px 5px; border-radius:8px; pointer-events:none; }
+  .rec-sb.open .rec-pill{ right:auto; left:4px; top:auto; bottom:3px; background:var(--danger); }
+  .rec-todo{ display:flex; flex-wrap:wrap; align-items:center; gap:8px 12px; margin:0 0 10px; padding:9px 12px; border-radius:10px; border:1.5px solid var(--danger); background:color-mix(in srgb, var(--danger) 8%, var(--surface)); font-size:13px; }
+  .rec-todo.tbc-only{ border-color:var(--warning); background:var(--warning-soft); }
+  .rec-todo b{ font-weight:800; }
+  .rec-leg{ display:inline-flex; align-items:center; gap:5px; margin-right:12px; white-space:nowrap; }
+  .rec-leg i{ display:inline-block; width:14px; height:10px; border-radius:3px; }
+  .rec-leg .lg-primary{ background:var(--swatch-blue); }
+  .rec-leg .lg-support{ background:var(--swatch-green); }
+  .rec-leg .lg-open{ border:2px dashed var(--danger); }
+  .rec-leg .lg-tbc{ box-shadow:inset 0 0 0 3px var(--warning); background:var(--surface-2); }
+  .hrow-label .rec-dn{ display:block; font-size:9.5px; font-weight:800; line-height:1.25; color:var(--danger); }
+  .hrow-label .rec-dn.t{ color:var(--warning); }
+  .rec-li.open{ color:var(--danger); font-weight:700; }
+  .rec-li .rec-tag{ font-size:10.5px; font-weight:800; padding:1px 6px; border-radius:8px; background:var(--warning); color:#fff; }
+  .rec-li .rec-tag.sup{ background:var(--surface-2); color:var(--ink-dim); border:1px solid var(--border); }
   .rec-sb.past{ opacity:.6; }
   .rec-gap{ position:absolute; top:0; bottom:0; background:color-mix(in srgb, var(--danger) 8%, transparent); border-left:1px dashed var(--danger); border-right:1px dashed var(--danger); color:var(--danger); font-size:10.5px; font-weight:700; padding:3px 6px; overflow:hidden; white-space:nowrap; pointer-events:none; }
   .rec-now{ position:absolute; top:0; bottom:0; width:2px; margin-left:-1px; background:var(--danger); z-index:3; pointer-events:none; }
@@ -1059,16 +1079,20 @@
           </div>
           </div>
           <label class="check-field" style="font-weight:500;"><input type="checkbox" id="recOnlyMine"> Len moje</label>
+          <label class="check-field" style="font-weight:500;"><input type="checkbox" id="recOnlyTodo"> Len voľné a na potvrdenie</label>
           <span style="flex:1;"></span>
           <div class="rec-opts">
+            <div class="tabs" id="recColorBy" style="padding:3px;" title="Podľa čoho sa farbia smeny"><button class="tab active" type="button" data-by="kind">Farby: smena</button><button class="tab" type="button" data-by="person">osoba</button></div>
             <button class="btn btn-sm" type="button" id="recFullDay" title="Zobraziť celý deň, nielen hodiny recepcie">Celý deň</button>
           </div>
+          <button class="btn btn-sm" type="button" id="recCopyBtn" hidden title="Skopírovať smeny z predošlých týždňov dopredu">↻ Kopírovať smeny</button>
           <button class="btn btn-sm" type="button" id="recBlockBtn" hidden title="Zatvorené / blokovaný čas (sviatok, rekonštrukcia…)">+ Blokovať čas</button>
           <button class="btn btn-sm" type="button" id="recHoursBtn" hidden title="Otváracie hodiny" aria-label="Otváracie hodiny"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
           <button class="btn btn-primary btn-sm" type="button" id="recAdd"><span class="fab-long">+ Nová smena</span><span class="fab-short">+ Smena</span></button>
         </div>
+        <div class="rec-todo" id="recTodo" hidden></div>
         <div id="recGrid"></div>
-        <div class="stmt-note">Smeny na recepcii (nie tréningy). Vaše smeny sú orámované oranžovo. Červené šrafované pásmo ukazuje čas, keď je otvorené a nikto nie je na recepcii. Sivé pásmo = zatvorené (pravidelne alebo blokovaný čas — ten zadáte tlačidlom „Blokovať čas“ a platí aj v kalendári tréningov). Klepnutím do voľného miesta v riadku pridáte smenu.</div>
+        <div class="stmt-note"><span class="rec-leg"><i class="lg-primary"></i> hlavná smena</span> <span class="rec-leg"><i class="lg-support"></i> podporná smena (pod hlavnými)</span> <span class="rec-leg"><i class="lg-open"></i> voľná — treba ju obsadiť (klepnite a zapíšte sa)</span> <span class="rec-leg"><i class="lg-tbc"></i> na potvrdenie — niečo je nejasné, treba overiť</span><br>Smeny na recepcii (nie tréningy). Vaše smeny sú orámované oranžovo. Každý, kto pracuje na recepcii, môže upraviť aj cudziu smenu, kým neskončila (každá zmena sa zapíše do histórie). Červené pásmo ukazuje čas, keď je otvorené a nikto nie je na recepcii. Sivé pásmo = zatvorené (pravidelne alebo blokovaný čas — ten zadáte tlačidlom „Blokovať čas“ a platí aj v kalendári tréningov). Klepnutím do voľného miesta v riadku pridáte smenu.</div>
       </div>
       <div id="rec-report" hidden>
         <div class="row2" style="flex-wrap:wrap; align-items:flex-end; margin-bottom:10px;">
@@ -1262,6 +1286,8 @@
     <div class="modal-body">
       <div class="series-note" id="shiftNote" hidden></div>
       <div class="field"><label for="sh-person">Osoba</label><select id="sh-person"></select></div>
+      <div class="field"><label for="sh-kind">Typ smeny</label><select id="sh-kind"><option value="primary">Hlavná</option><option value="support">Podporná</option></select></div>
+      <label class="check-field" style="margin:2px 0 8px;"><input type="checkbox" id="sh-tbc"> Na potvrdenie (niečo je nejasné, treba overiť)</label>
       <div class="field"><label for="sh-date">Dátum</label><input id="sh-date" type="date"></div>
       <div class="row2">
         <div class="field"><label for="sh-start">Od</label><input id="sh-start" type="time" step="900"></div>
@@ -1275,6 +1301,28 @@
       <div style="display:flex; gap:6px;" id="shiftEditActions"></div>
       <button class="btn btn-primary" id="shiftSave" type="button">Uložiť</button>
     </div>
+  </div>
+</div>
+
+<!-- Copy shifts forward (owner / admin) -->
+<div class="modal-overlay" id="recCopyOverlay" hidden>
+  <div class="modal" style="width:560px;">
+    <div class="modal-head"><div><h3 style="font-size:15px;">Kopírovať smeny dopredu</h3><div style="font-size:10.5px; color:var(--ink-faint); margin-top:2px;">Vezme smeny zo zvolených týždňov (pondelok–nedeľa) a zopakuje ich ďalej. Dni, na ktoré už smeny existujú, sa preskočia.</div></div><button class="btn btn-ghost btn-sm" id="cpClose" type="button">✕</button></div>
+    <div class="modal-body">
+      <div class="row2">
+        <div class="field"><label for="cp-from">Zdroj od <span>(pondelok)</span></label><input id="cp-from" type="date"></div>
+        <div class="field"><label for="cp-to">Zdroj do <span>(nedeľa)</span></label><input id="cp-to" type="date"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label for="cp-start">Vložiť od <span>(pondelok)</span></label><input id="cp-start" type="date"></div>
+        <div class="field"><label for="cp-times">Koľkokrát zopakovať</label><input id="cp-times" type="number" min="1" max="26" value="1"></div>
+      </div>
+      <label class="check-field" style="margin:4px 0;"><input type="checkbox" id="cp-names" checked> Prenášať mená (inak vzniknú voľné smeny na obsadenie)</label>
+      <label class="check-field" style="margin:4px 0;"><input type="checkbox" id="cp-tbc" checked> Označiť skopírované smeny „na potvrdenie“</label>
+      <label class="check-field" style="margin:4px 0 10px;"><input type="checkbox" id="cp-skip" checked> Vynechať dni, keď je zatvorené alebo blokované</label>
+      <div class="stmt-note" id="cpNote"></div>
+    </div>
+    <div class="modal-foot"><span id="cpSum" style="font-size:12.5px; font-weight:600;"></span><button class="btn btn-primary" id="cpGo" type="button">Skopírovať</button></div>
   </div>
 </div>
 
@@ -1293,7 +1341,7 @@
 <!-- Predĺžiť opakované tréningy (owner / recepcia) -->
 <div class="modal-overlay" id="extendOverlay" hidden>
   <div class="modal" style="width:640px;">
-    <div class="modal-head"><div><h3 style="font-size:15px;">Predĺžiť opakované tréningy</h3><div style="font-size:10.5px; color:var(--ink-faint); margin-top:2px;">Týždenné tréningy Vertigo pokračujú po svojom poslednom termíne. Nové tréningy sú <b>predbežné</b> — potvrdíte ich v Reporty → Na potvrdenie.</div></div><button class="btn btn-ghost btn-sm" id="extendClose" type="button">✕</button></div>
+    <div class="modal-head"><div><h3 style="font-size:15px;" id="extTitle">Predĺžiť opakované tréningy</h3><div style="font-size:10.5px; color:var(--ink-faint); margin-top:2px;">Týždenné tréningy Vertigo pokračujú po svojom poslednom termíne. Nové tréningy sú <b>predbežné</b> — potvrdíte ich v Reporty → Na potvrdenie.</div></div><button class="btn btn-ghost btn-sm" id="extendClose" type="button">✕</button></div>
     <div class="modal-body">
       <div class="field"><label for="ext-until">Predĺžiť do</label><input id="ext-until" type="date"></div>
       <label class="check-field" style="margin:4px 0 10px;"><input type="checkbox" id="ext-hol"> Vynechať aj štátne sviatky (ak na ne nie je zadaný blok)</label>
@@ -2857,6 +2905,16 @@
       shBtn.addEventListener('click', function(){ shareSlot(s.id); });
       editArea.appendChild(shBtn);
     }
+    if(s && s.seriesId && isGymSession(s) && isAdminOrOwnerRole() && !READ_ONLY && !s._archived){   // owner / recepcia: carry this one series on after its last date
+      var xBtn = document.createElement('button');
+      xBtn.className = 'btn btn-sm'; xBtn.type = 'button'; xBtn.textContent = '↻ Predĺžiť sériu'; xBtn.title = 'Pokračovať v tejto sérii za jej posledným termínom (nové tréningy sú predbežné)';
+      xBtn.addEventListener('click', function(){
+        var sid = s.seriesId;
+        function go(){ closeModal(); extOpen(sid); }
+        if(currentModalMode!=='locked' && formState()!==formSnap) askConfirm('Neuložené zmeny v tomto tréningu sa zahodia. Pokračovať?', 'Pokračovať', 'Späť', go); else go();
+      });
+      editArea.appendChild(xBtn);
+    }
     document.getElementById('scopeChooser').hidden = true;
     document.getElementById('saveBtn').hidden = false;
     if(s && !READ_ONLY && !s._archived && (!isTrainerRole() || canTrainerToggleCancel(s))){
@@ -3029,19 +3087,20 @@
   // ---------- Predĺžiť opakovanie (owner / recepcia): weekly Vertigo series carry on after their last date, as tentative trainings ----------
   // The series id stays, so "Tento a budúce tréningy" keeps working across the old and the new part. Nothing is copied from one-off or private trainings.
   var EXT_CAP = 400;   // the server takes at most 500 changes per save
-  var extOverlay = document.getElementById('extendOverlay'), extDown = false, extPlan = [], extOff = {}, extNoteTxt = '';
+  var extOverlay = document.getElementById('extendOverlay'), extDown = false, extPlan = [], extOff = {}, extNoteTxt = '', extOnly = '';   // extOnly = one series id (opened from a training), '' = all series
   var EXT_DOW = ['Ne','Po','Ut','St','Št','Pi','So'];
   function extD(iso){ var p = iso.split('-'); return (+p[2]) + '. ' + (+p[1]) + '.'; }
   function extPl(n){ return n === 1 ? 'tréning' : (n >= 2 && n <= 4 ? 'tréningy' : 'tréningov'); }
   function extDefaultUntil(){ var d = new Date(TODAY + 'T00:00:00'); d.setMonth(d.getMonth() + 4, 0); return isoOf(d); }   // end of the month 3 months ahead
   function extTrainerGone(id, date){ var t = trainerById(id); return !t || t.hidden || (t.status === 'inactive' && (!t.until || t.until < date)); }
-  function extBuild(until, skipHol){
+  function extBuild(until, skipHol, only){
     var groups = {}, plan = [], ended = [], upTo = 0;
     sessions.forEach(function(s){ if(!s.seriesId || s._archived || !isGymSession(s)) return; (groups[s.seriesId] = groups[s.seriesId] || []).push(s); });
     function byDate(a, b){ return a.date === b.date ? toMin(a.start) - toMin(b.start) : (a.date < b.date ? -1 : 1); }
     Object.keys(groups).forEach(function(sid){
+      if(only && sid !== only) return;
       var all = groups[sid].slice().sort(byDate), last = all[all.length - 1];
-      if(last.date < addDays(TODAY, -14)) return;                               // finished long ago: not a series anybody still expects
+      if(!only && last.date < addDays(TODAY, -14)) return;                               // finished long ago: not a series anybody still expects
       var act = all.filter(function(x){ return x.status !== 'cancelled'; });
       if(last.status === 'cancelled' || !act.length){ ended.push(last); return; } // the series was ended by cancelling its tail: that was somebody's decision
       if(last.date >= until){ upTo++; return; }
@@ -3084,7 +3143,7 @@
     var until = document.getElementById('ext-until').value, list = document.getElementById('extList'), note = document.getElementById('extNote'), go = document.getElementById('extGo');
     go.disabled = true;
     if(!until || until <= TODAY || until > addDays(TODAY, 400)){ list.innerHTML = '<div class="agenda-empty">Zadajte dátum „Predĺžiť do“ (najviac približne rok dopredu).</div>'; note.textContent = ''; document.getElementById('extSum').textContent = ''; extPlan = []; return; }
-    var r = extBuild(until, document.getElementById('ext-hol').checked); extPlan = r.plan;
+    var r = extBuild(until, document.getElementById('ext-hol').checked, extOnly); extPlan = r.plan;
     list.innerHTML = r.plan.length ? r.plan.map(function(p, i){
       var t = p.tpl, names = (t.trainerIds || []).map(trainerName).join(', ') || 'bez trénera', ppl = (t.people != null && t.people !== '') ? ' · ' + t.people + ' ' + osobLabel(Number(t.people)) : '';
       var warn = '';
@@ -3093,10 +3152,10 @@
       var sk = p.skipped.length ? '<div class="ext-sub">Vynechané: ' + p.skipped.map(function(x){ return extD(x.date) + ' (' + esc(x.why) + ')'; }).join(', ') + '</div>' : '';
       return '<div class="ext-row"><input type="checkbox" class="ext-on" data-i="' + i + '"' + (extOff[p.sid] ? '' : ' checked') + ' aria-label="Predĺžiť"><div><b>' + EXT_DOW[p.wd] + ' ' + t.start + '–' + toHHMM(toMin(t.start) + t.durationMin) + ' · ' + esc(t.clientName || t.type) + '</b>' +
         '<div class="ext-sub">' + esc(names) + esc(ppl) + (t.tag ? ' · ' + esc(t.tag) : '') + ' · doteraz do ' + extD(p.last) + '</div>' + warn + sk + '</div><div class="ext-n">+' + p.items.length + '</div></div>';
-    }).join('') : '<div class="agenda-empty">Nie je čo predĺžiť: žiadne týždenné tréningy Vertigo nekončia pred týmto dátumom.</div>';
+    }).join('') : '<div class="agenda-empty">' + (!extOnly ? 'Nie je čo predĺžiť: žiadne týždenné tréningy Vertigo nekončia pred týmto dátumom.' : (r.ended.length ? 'Táto séria končí zrušeným tréningom, preto sa nepredlžuje. Najprv obnovte zrušené tréningy.' : (r.upTo ? 'Táto séria už trvá do tohto dátumu alebo dlhšie. Zvoľte neskorší dátum.' : 'Nie je čo predĺžiť.'))) + '</div>';
     var bits = [];
-    if(r.upTo) bits.push(r.upTo + ' ' + (r.upTo === 1 ? 'séria už trvá' : 'sérií už trvá') + ' do tohto dátumu alebo dlhšie');
-    if(r.ended.length) bits.push('Končia zrušeným tréningom (nezahrnuté, riešte ručne): ' + r.ended.map(function(x){ return (x.clientName || x.type) + ' (' + EXT_DOW[new Date(x.date + 'T00:00:00').getDay()] + ' ' + x.start + ')'; }).join(', '));
+    if(r.upTo && !extOnly) bits.push(r.upTo + ' ' + (r.upTo === 1 ? 'séria už trvá' : 'sérií už trvá') + ' do tohto dátumu alebo dlhšie');
+    if(r.ended.length && !extOnly) bits.push('Končia zrušeným tréningom (nezahrnuté, riešte ručne): ' + r.ended.map(function(x){ return (x.clientName || x.type) + ' (' + EXT_DOW[new Date(x.date + 'T00:00:00').getDay()] + ' ' + x.start + ')'; }).join(', '));
     note.textContent = bits.join('. ') + (bits.length ? '.' : '') + ' Opakovania, ktoré už existujú, sa nezdvojujú; dni s blokom sa vynechávajú.';
     extSum();
   }
@@ -3107,9 +3166,12 @@
     el.textContent = picks.length + ' ' + (picks.length === 1 ? 'séria' : (picks.length >= 2 && picks.length <= 4 ? 'série' : 'sérií')) + ' · ' + n + ' nových ' + (n === 1 ? 'tréning' : (n >= 2 && n <= 4 ? 'tréningy' : 'tréningov'));
     go.disabled = !n;
   }
-  function extOpen(){
+  function extOpen(sid){
     if(!isAdminOrOwnerRole() || READ_ONLY) return;
-    track('ext_open'); extOff = {};
+    extOnly = typeof sid === 'string' ? sid : '';
+    var one = extOnly ? sessions.filter(function(x){ return x.seriesId === extOnly; })[0] : null;
+    document.getElementById('extTitle').textContent = one ? 'Predĺžiť sériu: ' + (one.clientName || one.type) : 'Predĺžiť opakované tréningy';
+    track(extOnly ? 'ext_open_one' : 'ext_open'); extOff = {};
     document.getElementById('ext-until').value = extDefaultUntil(); document.getElementById('ext-hol').checked = false;
     document.getElementById('extGo').textContent = 'Vytvoriť predbežné tréningy';
     extDraw(); extOverlay.hidden = false; extOverlay.querySelector('.modal').scrollTop = 0;
@@ -3133,7 +3195,7 @@
     saveState(); extClose(); renderAll();
     toast('Pridaných ' + total + ' ' + extPl(total) + ' (predbežné). Potvrdíte ich v Reporty → Na potvrdenie.', 7000);
   }
-  document.getElementById('extendBtn').addEventListener('click', extOpen);
+  document.getElementById('extendBtn').addEventListener('click', function(){ extOpen(); });
   document.getElementById('extendClose').addEventListener('click', extClose);
   extOverlay.addEventListener('mousedown', function(e){ extDown = (e.target === extOverlay); });
   extOverlay.addEventListener('touchstart', function(e){ extDown = (e.target === extOverlay); }, {passive:true});
@@ -4532,7 +4594,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-12-07-launch-62', serverBuild = '?';
+  var PAGE_BUILD = '2026-12-08-launch-65', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
@@ -5358,7 +5420,7 @@
       '<p>Kliknutím na tréning ho otvoríte. Na tablete: prvé klepnutie ukáže náhľad, tlačidlo <b>Otvoriť</b> ho otvorí.</p>']);
     S.push(['Pridať tréning', false,
       '<p>Tlačidlo <b>+ Pridať tréning</b> alebo kliknutie na prázdne miesto v kalendári. Hore vyberte <b>Stav</b> (Predbežné / Potvrdené / Dokončené) a <b>Klient</b> (Vertigo klient alebo Súkromný klient), potom vyplňte klienta, čas, dĺžku a trénerov.' + (ext ? '' : ' Ak máte zapnutý pohľad <b>Súkromné</b>, nový tréning sa predvolí ako <b>Súkromný klient</b>.') + '</p>' +
-      (ext ? '' : '<p><b>Opakovaný tréning:</b> zaškrtnite „Opakuje sa týždenne“ a zadajte dátum, dokedy sa má opakovať.' + (admin ? ' Keď séria skončí, tlačidlo <b>↻ Predĺžiť opakovanie</b> (na počítači) ju predĺži pre všetky vybrané týždenné tréningy Vertigo naraz; nové tréningy sú predbežné a potvrdíte ich v Reporty → Na potvrdenie.' : '') + '</p>') +
+      (ext ? '' : '<p><b>Opakovaný tréning:</b> zaškrtnite „Opakuje sa týždenne“ a zadajte dátum, dokedy sa má opakovať.' + (admin ? ' Keď séria skončí, tlačidlo <b>↻ Predĺžiť opakovanie</b> (na počítači) ju predĺži pre všetky vybrané týždenné tréningy Vertigo naraz. Jednu sériu predĺžite aj priamo v jej tréningu tlačidlom <b>↻ Predĺžiť sériu</b> (dole pri Zrušiť a Natrvalo vymazať). Nové tréningy sú predbežné a potvrdíte ich v Reporty → Na potvrdenie.' : '') + '</p>') +
       (role === 'trainer' ? '<p>Seba ako trénera ste pri novom tréningu už zaškrtnutý(á).</p>' : '')]);
     S.push(['Upraviť, zrušiť, vrátiť', false,
       '<p>Otvorte tréning a zmeňte, čo treba. Pri <b>opakovanom</b> tréningu sa opýta, či zmenu použiť <b>Len tento tréning</b>, alebo <b>Tento a budúce tréningy</b>.</p>' +
@@ -5368,7 +5430,8 @@
       '<p>Tlačidlo <b>Môj kalendár</b> vám dá odkaz, vďaka ktorému uvidíte svoje tréningy (a smeny na recepcii) v Google alebo Apple Kalendári (aj v telefóne). Odkaz je súkromný — nezdieľajte ho.</p>']);
     if(recCanOpen()) S.push(['Recepcia', false,
       '<p>Záložka <b>Recepcia</b> je rozpis <b>smien na recepcii</b> (nie tréningov). <b>Rozpis</b> ukazuje týždeň: stĺpec je deň, farebný pás je smena jedného človeka, vaše smeny sú orámované oranžovo. Červený text pod dňom ukazuje čas, keď nikto nie je na recepcii (zatiaľ 7:00–22:00).</p>' +
-      '<p>Smenu pridáte tlačidlom <b>+ Nová smena</b> alebo kliknutím na prázdne miesto v stĺpci dňa; zadáte <b>Od</b> a <b>Do</b>. <b>Opakovať každý týždeň</b> vytvorí rovnakú smenu aj v ďalších týždňoch. ' + (admin ? 'Recepcia a majiteľ zapisujú smeny komukoľvek a môžu opraviť aj skončenú smenu (oprava odpracovaných hodín).' : 'Zapisujete a meníte len svoje smeny, kým neskončili; skončenú smenu opraví recepcia alebo majiteľ.') + ' Dve smeny tej istej osoby sa v rovnakom čase nedajú.</p>' +
+      '<p>Smenu pridáte tlačidlom <b>+ Nová smena</b> alebo kliknutím na prázdne miesto v stĺpci dňa; zadáte <b>Od</b> a <b>Do</b>. <b>Opakovať každý týždeň</b> vytvorí rovnakú smenu aj v ďalších týždňoch. ' + 'Smeny môže meniť každý, kto pracuje na recepcii — aj cudziu, kým neskončila (každá zmena sa zapíše do histórie).' + (admin ? ' Skončenú smenu môže opraviť len recepcia alebo majiteľ (oprava odpracovaných hodín).' : ' Skončenú smenu opraví recepcia alebo majiteľ.') + ' Dve smeny tej istej osoby sa v rovnakom čase nedajú.</p>' +
+      '<p><b>Hlavná</b> smena je modrá a je navrchu, <b>podporná</b> je zelená a je pod ňou (prepínač <b>Farby</b> ich vie zafarbiť aj podľa osoby). <b>Voľná</b> smena (bez mena, červený prerušovaný rámik) čaká na obsadenie: klepnite na ňu a zvoľte <b>Zapísať sa na túto smenu</b>. Hore sa ukazuje, koľko voľných smien ešte je, tlačidlo <b>Ďalšia →</b> vás k nim prenesie. <b>Na potvrdenie</b> (oranžový rámik) znamená, že niečo v smene je nejasné a treba to overiť; po overení v smene zrušte začiarknutie.</p>' + (admin ? '<p><b>↻ Kopírovať smeny</b>: vezme zvolené týždne (pondelok–nedeľa) a zopakuje ich ďalej, aj niekoľkokrát. Dni, na ktoré už smeny existujú, preskočí. Môžete skopírovať s menami alebo bez nich (vzniknú voľné smeny) a označiť ich „na potvrdenie“.</p>' : '') +
       '<p><b>Výkaz</b> je mesačný prehľad odpracovaných hodín na recepcii (počítajú sa len skončené smeny), s CSV a tlačou/PDF. Hore je súhrn: hodiny v pracovné dni a osobitne hodiny cez víkendy a sviatky (podľa zákona o sviatkoch; Veľká noc sa počíta sama). Pod ním sú podrobnosti na kontrolu; recepcia/majiteľ môže pri dni prepnúť, či sa počíta ako bežný alebo ako víkend/sviatok (uloží sa len v tomto prehliadači). Ak ste aj tréner, uvidíte pod ním aj hodiny z tréningov.</p>' +
       (admin ? '<p><b>Kto je na recepcii</b>: <b>Áno</b> = osoba môže mať smeny (ak je tréner, ostáva ním), <b>Iba recepcia</b> = osoba nie je tréner (nedá sa priradiť na tréning, tréningy len vidí).</p>' : '')]);
     S.push(['Reporty', false,
@@ -5809,8 +5872,8 @@
   // training machinery above can be disturbed by it. One shift = one person from – to. Hours for the report = shifts that have ended.
   var REC_OPEN = 7*60, REC_CLOSE = 22*60;   // the desk's day for now (7:00–22:00); later this comes from the opening hours
   var REC_COLORS = ['blue','orange','green','purple','teal','pink','red','yellow'];
-  var rec = {enabled:null, shifts:[], people:[], roster:[], covFrom:'', covTo:'', busy:false, again:null, err:'', hours:null, hoursTab:true, sub:'week', mode:'week', anchor:TODAY, hourPx:110, fullDay:false, follow:true, onlyMine:false, loadedAt:0, landed:false, pending:null, phone:isPhoneList()};
-  try{ rec.fullDay = localStorage.getItem('rozpis_rec_fullday') === '1'; }catch(e){}
+  var rec = {enabled:null, shifts:[], people:[], roster:[], covFrom:'', covTo:'', busy:false, again:null, err:'', hours:null, hoursTab:true, sub:'week', mode:'week', anchor:TODAY, hourPx:110, fullDay:false, follow:true, onlyMine:false, onlyTodo:false, colorBy:'kind', loadedAt:0, landed:false, pending:null, phone:isPhoneList()};
+  try{ rec.fullDay = localStorage.getItem('rozpis_rec_fullday') === '1'; rec.colorBy = localStorage.getItem('rozpis_rec_colorby') === 'person' ? 'person' : 'kind'; }catch(e){}
   var recTabBtn = document.getElementById('recTabBtn'), recView = document.getElementById('view-reception');
   var shiftOverlay = document.getElementById('shiftOverlay'), shEditing = null, shDown = false;
 
@@ -5819,12 +5882,15 @@
   function recCanOpen(){ return !!me && !!BACKEND_URL && (recIsAdmin() || !!me.reception); }
   function recCanWrite(){ return !READ_ONLY && !!me && (recIsAdmin() || !!me.reception); }
   function recEnded(sh){ return new Date(sh.date + 'T' + sh.end + ':00') <= new Date(); }
-  function recCanEdit(sh){ return recCanWrite() && (recIsAdmin() || (sh.personId === me.id && !recEnded(sh))); }
+  function recCanEdit(sh){ return recCanWrite() && (recIsAdmin() || !recEnded(sh)); }   // anybody on the desk may change an unfinished shift (also somebody else's); a finished one only recepcia / owner
   function recColor(pid){
     var ids = rec.people.map(function(p){ return p.id; }).sort(), at = ids.indexOf(pid);
     if(at >= 0) return REC_COLORS[at % REC_COLORS.length];
     var h = 0, s = String(pid); for(var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return REC_COLORS[h % REC_COLORS.length];   // somebody no longer on the desk
   }
+  // a tile's colour: by kind of shift (main = blue, support = green) or by person
+  function recTileColor(s){ return rec.colorBy === 'person' && s.personId ? recColor(s.personId) : (s.kind === 'support' ? 'green' : 'blue'); }
+  function recN(n, w){ return n + ' ' + (n === 1 ? w[0] : (n < 5 ? w[1] : w[2])); }
   function recHM(min){ return ('0' + Math.floor(min/60)).slice(-2) + ':' + ('0' + (min % 60)).slice(-2); }
   function recPersonName(id){
     var p = rec.people.filter(function(x){ return x.id === id; })[0] || rec.roster.filter(function(x){ return x.id === id; })[0];
@@ -5910,8 +5976,9 @@
 
   // ---- week ----
   function recShiftsOn(date){
-    return rec.shifts.filter(function(s){ return s.date === date; }).sort(function(a, b){ return toMin(a.start) - toMin(b.start) || a.personName.localeCompare(b.personName); });
+    return rec.shifts.filter(function(s){ return s.date === date; }).sort(function(a, b){ return (a.kind === 'support' ? 1 : 0) - (b.kind === 'support' ? 1 : 0) || toMin(a.start) - toMin(b.start) || a.personName.localeCompare(b.personName); });
   }
+  function recCover(date){ return recShiftsOn(date).filter(function(s){ return !s.open; }); }   // an open shift covers nothing
   // The opening hours of one date: {closed, open, close} in minutes. Until the server sends them (or when none are set) the day is 7:00–22:00.
   function recDay(date){
     var h = rec.hours && rec.hours[(new Date(date + 'T00:00:00').getDay() + 6) % 7];
@@ -5929,7 +5996,7 @@
   }
   function recGapText(date){
     if(date < TODAY || rec.onlyMine) return '';
-    var g = recGaps(recShiftsOn(date), date);
+    var g = recGaps(recCover(date), date);
     if(!g.length) return '';
     return 'Neobsadené ' + g.slice(0, 2).map(function(x){ return recHM(x[0]) + '–' + recHM(x[1]); }).join(', ') + (g.length > 2 ? ' …' : '');
   }
@@ -5943,7 +6010,33 @@
     });
     return {items:out, lanes:Math.max(1, ends.length)};
   }
-  function recVisible(date){ return recShiftsOn(date).filter(function(s){ return !rec.onlyMine || s.personId === me.id; }); }
+  // main shifts on top, support shifts in their own lanes underneath
+  function recPackBands(list){
+    var prim = list.filter(function(s){ return s.kind !== 'support'; }), sup = list.filter(function(s){ return s.kind === 'support'; });
+    var a = recPack(prim), b = recPack(sup), na = prim.length ? a.lanes : 0, nb = sup.length ? b.lanes : 0;
+    return {items:a.items.concat(b.items.map(function(x){ return {s:x.s, lane:x.lane + na}; })), lanes:Math.max(1, na + nb)};
+  }
+  function recVisible(date){ return recShiftsOn(date).filter(function(s){ return (!rec.onlyMine || s.personId === me.id) && (!rec.onlyTodo || s.open || s.tbc); }); }
+  // what still needs somebody (from today on, in the loaded period): open shifts first, then the unclear ones
+  function recTodo(){
+    var o = rec.shifts.filter(function(s){ return s.date >= TODAY && s.open; }), c = rec.shifts.filter(function(s){ return s.date >= TODAY && s.tbc && !s.open; });
+    function by(a, b){ return a.date === b.date ? toMin(a.start) - toMin(b.start) : a.date.localeCompare(b.date); }
+    return {open:o.sort(by), tbc:c.sort(by)};
+  }
+  function recDrawTodo(){
+    var box = document.getElementById('recTodo'), td = recTodo();
+    if(rec.enabled === null || (!td.open.length && !td.tbc.length)){ box.hidden = true; box.innerHTML = ''; return; }
+    box.hidden = false; box.className = 'rec-todo' + (td.open.length ? '' : ' tbc-only');
+    box.innerHTML = (td.open.length ? '⚠ <b>' + recN(td.open.length, ['voľná smena', 'voľné smeny', 'voľných smien']) + '</b> treba obsadiť' : '') +
+      (td.open.length && td.tbc.length ? ' · ' : '') + (td.tbc.length ? '<b>' + td.tbc.length + '</b> na potvrdenie' : '') +
+      ' <small>(od dnes, v načítanom období)</small> <button type="button" class="btn btn-sm" data-todo="next">Ďalšia →</button>';
+  }
+  document.getElementById('recTodo').addEventListener('click', function(e){
+    if(!e.target.closest('[data-todo]')) return;
+    var td = recTodo(), list = td.open.length ? td.open : td.tbc; if(!list.length) return;
+    var ds = recDates(), last = ds[ds.length - 1], next = list.filter(function(s){ return s.date > last; })[0] || list[0];
+    rec.anchor = next.date; rec.follow = true; recDrawWeek(); if(rec.phone) setTimeout(function(){ recScrollTo(next.date, true); }, 0);
+  });
   function recMode(){ return rec.phone ? 'week' : rec.mode; }
   function recDates(){
     var mode = recMode(), a = rec.anchor, out = [], i;
@@ -5986,11 +6079,25 @@
     if(!el) return;
     window.scrollTo({top:Math.max(0, el.getBoundingClientRect().top + window.scrollY - h - 8), behavior: smooth ? 'smooth' : 'auto'});
   }
+  function recDayNote(date){
+    if(date < TODAY) return '';
+    var l = recShiftsOn(date), o = l.filter(function(s){ return s.open; }).length, c = l.filter(function(s){ return s.tbc && !s.open; }).length;
+    return (o ? recN(o, ['voľná', 'voľné', 'voľných']) : '') + (o && c ? ' · ' : '') + (c ? c + ' na potvrdenie' : '');
+  }
+  function recDayBadges(date){
+    if(date < TODAY) return '';
+    var l = recShiftsOn(date), o = l.filter(function(s){ return s.open; }).length, c = l.filter(function(s){ return s.tbc && !s.open; }).length;
+    return (o ? '<span class="rec-dn">' + recN(o, ['voľná', 'voľné', 'voľných']) + '</span>' : '') + (c ? '<span class="rec-dn t">' + c + ' ? overiť</span>' : '');
+  }
   function recDrawWeek(){
     var box = document.getElementById('recGrid'), dates = recDates(), i;
     recPlace();
     document.getElementById('recWeekLabel').textContent = recLabel();
     document.getElementById('recOnlyMine').checked = rec.onlyMine;
+    document.getElementById('recOnlyTodo').checked = rec.onlyTodo;
+    document.querySelectorAll('#recColorBy .tab').forEach(function(b){ b.classList.toggle('active', b.dataset.by === rec.colorBy); });
+    document.getElementById('recCopyBtn').hidden = !(recIsAdmin() && !READ_ONLY);
+    recDrawTodo();
     document.querySelectorAll('#recMode .tab').forEach(function(b){ b.classList.toggle('active', b.dataset.mode === rec.mode); });
     document.getElementById('recFullDay').classList.toggle('btn-primary', rec.fullDay);
     document.getElementById('recHoursBtn').hidden = !(recIsAdmin() && !READ_ONLY);
@@ -6002,12 +6109,13 @@
     if(rec.phone){
       recStrip(dates);
       html = '<button type="button" class="btn agenda-step" data-step="-1">‹ Predošlý týždeň</button><div class="rec-day-list">' + dates.map(function(date){
-        var list = recVisible(date), gap = recGapText(date);
-        return '<div class="rec-lh' + (date === TODAY ? ' today' : '') + '" data-d="' + date + '"><span>' + esc(fmtReportDate(date)) + (gap ? '<small class="gap">' + esc(gap) + '</small>' : '') + '</span>' +
+        var list = recVisible(date), gap = recGapText(date), dn = recDayNote(date);
+        return '<div class="rec-lh' + (date === TODAY ? ' today' : '') + '" data-d="' + date + '"><span>' + esc(fmtReportDate(date)) + (gap ? '<small class="gap">' + esc(gap) + '</small>' : '') + (dn ? '<small style="color:var(--danger); font-weight:700;">' + esc(dn) + '</small>' : '') + '</span>' +
           (recCanWrite() ? '<button class="btn btn-sm" type="button" data-add="' + date + '">+ Smena</button>' : '') + '</div>' +
           blocksOnDate(date).map(function(b){ return '<div class="rec-li closed blk" data-block-id="' + esc(b.id) + '">🚫 <b>' + (b.allDay ? 'Celý deň' : b.start + '–' + blockEnd(b)) + '</b><span>' + esc(b.label) + '</span></div>'; }).join('') +
           ((recDay(date).closed || blocksOnDate(date).some(function(b){ return b.allDay; })) && !list.length ? (recDay(date).closed ? '<div class="rec-li closed">Zatvorené</div>' : '') : list.length ? list.map(function(s){
-            return '<div class="rec-li' + (s.personId === me.id ? ' mine' : '') + '" data-id="' + esc(s.id) + '"><span class="rec-dot" style="background:var(--swatch-' + recColor(s.personId) + ')"></span><b>' + s.start + '–' + s.end + '</b><span>' + esc(s.personName) + '</span>' + (s.notes ? '<small>' + esc(s.notes) + '</small>' : '') + '</div>';
+            return '<div class="rec-li' + (s.personId === me.id ? ' mine' : '') + (s.open ? ' open' : '') + '" data-id="' + esc(s.id) + '"><span class="rec-dot" style="' + (s.open ? 'border:2px dashed var(--danger);' : 'background:var(--swatch-' + recTileColor(s) + ');') + '"></span><b>' + s.start + '–' + s.end + '</b><span>' + (s.open ? 'VOĽNÉ – obsadiť' : esc(s.personName)) + '</span>' +
+              (s.kind === 'support' ? '<span class="rec-tag sup">podporná</span>' : '') + (s.tbc ? '<span class="rec-tag">? overiť</span>' : '') + (s.notes ? '<small>' + esc(s.notes) + '</small>' : '') + '</div>';
           }).join('') : '<div class="rec-li none">Nikto</div>');
       }).join('') + '</div><button type="button" class="btn agenda-step" data-step="1">Ďalší týždeň ›</button>';
       box.innerHTML = html;
@@ -6037,7 +6145,7 @@
         var e = new Date(dates[k] + 'T00:00:00');
         sep = '<div class="week-sep"><span>Týždeň ' + isoWeek(date) + ' &middot; ' + d.getDate() + '.' + (k > idx ? '–' + e.getDate() + '.' : '') + ' ' + (d.getMonth() + 1) + '.</span></div>';
       }
-      var pk = recPack(recVisible(date)), gaps = '';
+      var pk = recPackBands(recVisible(date)), gaps = '';
       var dh = recDay(date), shut = '';
       if(dh.closed) shut += '<div class="rec-closed" style="left:0; width:' + bodyW + 'px;">Zatvorené</div>';
       else {
@@ -6050,19 +6158,20 @@
         if(e <= a) return;
         bb += '<div class="rec-closed rec-blk" data-block-id="' + esc(b.id) + '" style="left:' + xOf(a) + 'px; width:' + (xOf(e) - xOf(a)) + 'px;" title="' + esc(b.label) + '">🚫 ' + esc(b.label) + '</div>';
       });
-      if(date >= TODAY && !rec.onlyMine) recGaps(recShiftsOn(date), date).forEach(function(g){
+      if(date >= TODAY && !rec.onlyMine) recGaps(recCover(date), date).forEach(function(g){
         var a = Math.max(g[0], lo), b = Math.min(g[1], hi);
         if(b > a) gaps += '<div class="rec-gap" style="left:' + xOf(a) + 'px; width:' + (xOf(b) - xOf(a)) + 'px;" title="Nikto na recepcii ' + recHM(g[0]) + '–' + recHM(g[1]) + '">Neobsadené</div>';
       });
       var tiles = pk.items.map(function(x){
-        var s = x.s, c = recColor(s.personId);
-        return '<div class="session-block rec-sb' + (s.personId === me.id ? ' mine' : '') + (recEnded(s) ? ' past' : '') + '" data-id="' + esc(s.id) + '" style="left:' + xOf(toMin(s.start)) + 'px; width:' + ((toMin(s.end) - toMin(s.start)) / 60 * pxh) + 'px; top:' + (x.lane * REC_LANE) + 'px; height:' + (REC_LANE - 4) + 'px; background-color:var(--swatch-' + c + '); color:var(--swatch-' + c + '-ink);" title="' + esc(s.personName + ' ' + s.start + '–' + s.end + (s.notes ? ' · ' + s.notes : '')) + '">' +
-          '<div class="sb-type"><span class="sb-time">' + s.start + '–' + s.end + '</span> &middot; ' + esc(s.personName) + '</div>' + (s.notes ? '<div class="sb-trainers">' + esc(s.notes) + '</div>' : '') + '</div>';
+        var s = x.s, c = recTileColor(s), sub = [s.kind === 'support' ? 'podporná' : '', s.notes].filter(Boolean).join(' · ');
+        return '<div class="session-block rec-sb' + (s.personId === me.id ? ' mine' : '') + (recEnded(s) ? ' past' : '') + (s.open ? ' open' : '') + (s.tbc ? ' tbc' : '') + '" data-id="' + esc(s.id) + '" style="left:' + xOf(toMin(s.start)) + 'px; width:' + ((toMin(s.end) - toMin(s.start)) / 60 * pxh) + 'px; top:' + (x.lane * REC_LANE) + 'px; height:' + (REC_LANE - 4) + 'px; background-color:var(--swatch-' + c + '); color:var(--swatch-' + c + '-ink);" title="' + esc((s.open ? 'VOĽNÉ ' : s.personName + ' ') + s.start + '–' + s.end + (s.kind === 'support' ? ' · podporná' : '') + (s.tbc ? ' · na potvrdenie' : '') + (s.notes ? ' · ' + s.notes : '')) + '">' +
+          '<div class="sb-type"><span class="sb-time">' + s.start + '–' + s.end + '</span> &middot; ' + (s.open ? 'VOĽNÉ' : esc(s.personName)) + '</div>' + (sub ? '<div class="sb-trainers">' + esc(sub) + '</div>' : '') +
+          (s.open ? '<span class="rec-pill">obsadiť</span>' : (s.tbc ? '<span class="rec-pill">? overiť</span>' : '')) + '</div>';
       }).join('');
       var now = '';
       if(date === TODAY && todayShown) now = '<div class="rec-now-past" style="width:' + xOf(nm) + 'px;"></div><div class="rec-now" style="left:' + xOf(nm) + 'px;"></div>';
       return sep + '<div class="hrow cal-dayrow' + (dates.length > 1 && idx % 2 ? ' day-alt' : '') + (dates.length > 1 && date === TODAY ? ' is-today' : '') + '">' +
-        '<div class="hrow-label"><span class="hrl-dow">' + weekdayShort(d) + '</span>' + d.getDate() + '/' + (d.getMonth() + 1) + '</div>' +
+        '<div class="hrow-label"><span class="hrl-dow">' + weekdayShort(d) + '</span>' + d.getDate() + '/' + (d.getMonth() + 1) + recDayBadges(date) + '</div>' +
         '<div class="hrow-body" data-date="' + date + '" style="height:' + (pk.lanes * REC_LANE + REC_PAD) + 'px;">' + shut + bb + gaps + tiles + now + '</div></div>';
     }).join('');
     box.innerHTML = '<div class="cal-grid-wrap rec-wrap" id="recWrap" style="display:flex; --hour-px:' + pxh + 'px; --body-w:' + bodyW + 'px; --rows-w:' + (bodyW + REC_LABEL) + 'px; --grid-off:' + (((60 - (lo % 60)) % 60) / 60 * pxh) + 'px;"><div class="cal-topbar" id="recTop" hidden><div class="cal-topbar-gap"></div><div class="cal-topscroll" id="recTopScroll"><div id="recTopSpacer" style="height:1px; width:' + bodyW + 'px;"></div></div></div><div class="cal-scroll" id="recScroll"><div class="cal-rows">' + ruler + rows + '</div></div></div>';
@@ -6094,6 +6203,11 @@
   document.getElementById('recMode').addEventListener('click', function(e){ var b = e.target.closest('.tab'); if(!b) return; rec.mode = b.dataset.mode; rec.follow = true; track('rec_mode_' + rec.mode); recDrawWeek(); });
   document.getElementById('recFullDay').addEventListener('click', function(){ rec.fullDay = !rec.fullDay; try{ localStorage.setItem('rozpis_rec_fullday', rec.fullDay ? '1' : '0'); }catch(x){} rec.follow = true; recDrawWeek(); });
   document.getElementById('recOnlyMine').addEventListener('change', function(){ rec.onlyMine = this.checked; recDrawWeek(); });
+  document.getElementById('recOnlyTodo').addEventListener('change', function(){ rec.onlyTodo = this.checked; recDrawWeek(); });
+  document.getElementById('recColorBy').addEventListener('click', function(e){
+    var b = e.target.closest('.tab'); if(!b) return; rec.colorBy = b.dataset.by === 'person' ? 'person' : 'kind';
+    try{ localStorage.setItem('rozpis_rec_colorby', rec.colorBy); }catch(x){} track('rec_color_' + rec.colorBy); recDrawWeek();
+  });
   document.getElementById('recAdd').addEventListener('click', function(){ var ds = recDates(); recOpenNew(ds.indexOf(TODAY) >= 0 ? TODAY : ds[0]); });
   document.getElementById('recSubtabs').addEventListener('click', function(e){
     var b = e.target.closest('.subtab'); if(!b || b.hidden) return;
@@ -6151,14 +6265,13 @@
   });
 
   // ---- the shift dialog ----
-  function shRefs(){ return {person:document.getElementById('sh-person'), date:document.getElementById('sh-date'), start:document.getElementById('sh-start'), end:document.getElementById('sh-end'), repeat:document.getElementById('sh-repeat'), notes:document.getElementById('sh-notes')}; }
+  function shRefs(){ return {person:document.getElementById('sh-person'), date:document.getElementById('sh-date'), start:document.getElementById('sh-start'), end:document.getElementById('sh-end'), repeat:document.getElementById('sh-repeat'), notes:document.getElementById('sh-notes'), kind:document.getElementById('sh-kind'), tbc:document.getElementById('sh-tbc')}; }
   function shFillPeople(selectedId, locked){
     var f = shRefs(), list = rec.people.slice();
     if(selectedId && !list.some(function(p){ return p.id === selectedId; })) list.push({id:selectedId, name:recPersonName(selectedId)});
-    if(locked) list = list.filter(function(p){ return p.id === me.id; });
     list.sort(function(a, b){ return a.name.localeCompare(b.name); });
-    f.person.innerHTML = list.map(function(p){ return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join('');
-    if(selectedId) f.person.value = selectedId;
+    f.person.innerHTML = '<option value="">— voľné (treba obsadiť) —</option>' + list.map(function(p){ return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join('');
+    f.person.value = selectedId || '';
     f.person.disabled = !!locked;
   }
   function shUpdateLen(){
@@ -6171,12 +6284,12 @@
     if(!recCanWrite()) return;
     if(!rec.people.length){ toast('Najprv určte, kto pracuje na recepcii (záložka Tím, stĺpec „Na recepcii“).', 5000); return; }
     shEditing = null; rec.pending = null;
-    var f = shRefs(), locked = !recIsAdmin();
+    var f = shRefs(), locked = false;
     document.getElementById('shiftTitle').textContent = 'Nová smena'; document.getElementById('shiftMeta').hidden = true;
     shFillPeople(locked ? me.id : (rec.people.some(function(p){ return p.id === me.id; }) ? me.id : rec.people[0].id), locked);
     f.date.value = date || TODAY; f.start.value = start || '07:00';
     var end = Math.min(toMin(f.start.value) + 7 * 60, 22 * 60); f.end.value = recHM(Math.max(end, toMin(f.start.value) + 60));
-    f.repeat.value = 0; f.notes.value = '';
+    f.repeat.value = 0; f.notes.value = ''; f.kind.value = 'primary'; f.tbc.checked = false;
     shSetMode(true, false); shUpdateLen(); shiftOverlay.hidden = false; f.start.focus();
   }
   function recOpenDialog(id){
@@ -6186,20 +6299,25 @@
     document.getElementById('shiftTitle').textContent = canEdit ? 'Upraviť smenu' : 'Smena';
     var meta = document.getElementById('shiftMeta'); meta.hidden = false;
     meta.textContent = (sh.createdBy ? 'Zapísal(a) ' + sh.createdBy : '') + (sh.lastEditedBy && sh.lastEditedBy !== sh.createdBy ? ' · upravil(a) ' + sh.lastEditedBy : '') + (recEnded(sh) ? ' · skončená' : '');
-    shFillPeople(sh.personId, !recIsAdmin());
-    f.date.value = sh.date; f.start.value = sh.start; f.end.value = sh.end; f.notes.value = sh.notes; f.repeat.value = 0;
+    shFillPeople(sh.personId, false);
+    f.date.value = sh.date; f.start.value = sh.start; f.end.value = sh.end; f.notes.value = sh.notes; f.repeat.value = 0; f.kind.value = sh.kind === 'support' ? 'support' : 'primary'; f.tbc.checked = !!sh.tbc;
     shSetMode(canEdit, true); shUpdateLen(); shiftOverlay.hidden = false;
+    if(sh.open && canEdit && rec.people.some(function(p){ return p.id === me.id; })){   // one tap: "I take this one"
+      var take = document.createElement('button'); take.className = 'btn btn-primary'; take.type = 'button'; take.textContent = 'Zapísať sa na túto smenu';
+      take.addEventListener('click', function(){ f.person.value = me.id; document.getElementById('shiftSave').click(); });
+      document.getElementById('shiftEditActions').appendChild(take);
+    }
   }
   function shSetMode(canEdit, existing){
     var f = shRefs(), note = document.getElementById('shiftNote');
-    ['date','start','end','notes'].forEach(function(k){ f[k].disabled = !canEdit; });
+    ['date','start','end','notes','kind','tbc'].forEach(function(k){ f[k].disabled = !canEdit; });
     if(!canEdit) f.person.disabled = true;
     document.getElementById('shRepeatField').hidden = existing || !canEdit;
     document.getElementById('shiftSave').hidden = !canEdit;
     var acts = document.getElementById('shiftEditActions'); acts.innerHTML = '';
     if(existing && canEdit){ var del = document.createElement('button'); del.className = 'btn btn-ghost'; del.type = 'button'; del.textContent = 'Vymazať smenu'; del.style.color = 'var(--danger)'; del.addEventListener('click', recDelete); acts.appendChild(del); }
     note.hidden = canEdit;
-    if(!canEdit) note.textContent = existing && shEditing && recEnded(shEditing) ? 'Skončenú smenu upraví len recepcia alebo majiteľ (oprava odpracovaných hodín).' : 'Cudziu smenu môže zmeniť len recepcia alebo majiteľ.';
+    if(!canEdit) note.textContent = existing && shEditing && recEnded(shEditing) ? 'Skončenú smenu upraví len recepcia alebo majiteľ (oprava odpracovaných hodín).' : 'Smeny môžu meniť len ľudia, ktorí pracujú na recepcii.';
     document.getElementById('shiftSave').disabled = false; document.getElementById('shiftSave').textContent = 'Uložiť';
   }
   function closeShift(){ shiftOverlay.hidden = true; shEditing = null; }
@@ -6225,30 +6343,113 @@
     });
   }
   document.getElementById('shiftSave').addEventListener('click', function(){
-    var f = shRefs(), date = f.date.value, a = f.start.value, b = f.end.value, pid = f.person.value, notes = f.notes.value.trim();
-    if(!pid){ toast('Vyberte osobu.'); return; }
+    var f = shRefs(), date = f.date.value, a = f.start.value, b = f.end.value, pid = f.person.value, notes = f.notes.value.trim(), kind = f.kind.value === 'support' ? 'support' : 'primary', tbc = !!f.tbc.checked;
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ toast('Zadajte dátum.'); return; }
     if(!a || !b){ toast('Zadajte čas od – do.'); return; }
     var dur = toMin(b) - toMin(a); if(dur < 15){ toast('Koniec musí byť aspoň 15 minút po začiatku.'); return; }
     var weeks = shEditing ? 0 : Math.max(0, Math.min(26, Math.floor(Number(f.repeat.value) || 0)));
-    var puts = [], i, key = JSON.stringify([shEditing ? shEditing.id : 'new', pid, date, a, b, notes, weeks]);
-    for(i = 0; i <= weeks; i++) puts.push({date:addDays(date, 7 * i), start:a, durationMin:dur, personId:pid, notes:notes});
-    // a person cannot be in two places: say so before sending (the server checks it again)
-    var clash = puts.map(function(p){ return rec.shifts.filter(function(o){ return o.personId === pid && o.date === p.date && (!shEditing || o.id !== shEditing.id) && toMin(o.start) < toMin(a) + dur && toMin(a) < toMin(o.end); })[0]; }).filter(Boolean)[0];
+    var puts = [], i, key = JSON.stringify([shEditing ? shEditing.id : 'new', pid, date, a, b, notes, weeks, kind, tbc]);
+    for(i = 0; i <= weeks; i++) puts.push({date:addDays(date, 7 * i), start:a, durationMin:dur, personId:pid, notes:notes, kind:kind, tbc:tbc});
+    // a person cannot be in two places: say so before sending (the server checks it again); a shift with nobody on it cannot clash
+    var clash = !pid ? null : puts.map(function(p){ return rec.shifts.filter(function(o){ return o.personId === pid && o.date === p.date && (!shEditing || o.id !== shEditing.id) && toMin(o.start) < toMin(a) + dur && toMin(a) < toMin(o.end); })[0]; }).filter(Boolean)[0];
     if(clash){ toast(recPersonName(pid) + ' má ' + fmtShortDate(clash.date) + ' už smenu ' + clash.start + '–' + clash.end + '.', 5000); return; }
     if(rec.pending && rec.pending.key === key){ recSend(rec.pending.body); return; }   // a retry after a lost answer: exactly the same request
     var body = {rid:recNewRid(), put:puts.map(function(p, n){
-      return shEditing ? {id:shEditing.id, _base:shEditing.version, date:p.date, start:p.start, durationMin:p.durationMin, personId:p.personId, notes:p.notes}
-                       : {_new:true, id:'t' + n + '_' + Math.random().toString(36).slice(2, 8), date:p.date, start:p.start, durationMin:p.durationMin, personId:p.personId, notes:p.notes};
+      return shEditing ? {id:shEditing.id, _base:shEditing.version, date:p.date, start:p.start, durationMin:p.durationMin, personId:p.personId, notes:p.notes, kind:p.kind, tbc:p.tbc}
+                       : {_new:true, id:'t' + n + '_' + Math.random().toString(36).slice(2, 8), date:p.date, start:p.start, durationMin:p.durationMin, personId:p.personId, notes:p.notes, kind:p.kind, tbc:p.tbc};
     })};
     rec.pending = {key:key, body:body}; track('rec_save'); recSend(body);
   });
   function recDelete(){
     var sh = shEditing; if(!sh) return;
-    askConfirm('Vymazať smenu ' + recPersonName(sh.personId) + ', ' + fmtShortDate(sh.date) + ' ' + sh.start + '–' + sh.end + '?', 'Vymazať', 'Zrušiť', function(){
+    askConfirm('Vymazať smenu ' + (sh.personId ? recPersonName(sh.personId) : '(voľné)') + ', ' + fmtShortDate(sh.date) + ' ' + sh.start + '–' + sh.end + '?', 'Vymazať', 'Zrušiť', function(){
       track('rec_delete'); recSend({rid:recNewRid(), del:[sh.id]});
     });
   }
+
+  // ---- copy shifts forward (owner / admin): whole weeks, Monday–Sunday, repeated further on ----
+  // Days that already have shifts are left alone, so it is safe to run twice. Names can be dropped (the copies are then open shifts to be taken).
+  var cpOverlay = document.getElementById('recCopyOverlay'), cpDown = false, cpPlan = null, cpPending = null, CP_MAX = 400;
+  function cpVal(id){ return document.getElementById(id).value; }
+  function cpDow(iso){ return new Date(iso + 'T12:00:00').getDay(); }
+  function cpOpen(){
+    if(!recIsAdmin() || READ_ONLY) return;
+    var last = ''; rec.shifts.forEach(function(s){ if(s.date > last) last = s.date; });
+    var to = addDays(isoOf(startOfWeek(last || TODAY)), 6), from = addDays(to, -27);   // default: the last four weeks that have shifts
+    document.getElementById('cp-from').value = from; document.getElementById('cp-to').value = to;
+    document.getElementById('cp-start').value = addDays(to, 1); document.getElementById('cp-times').value = 1;
+    document.getElementById('cp-names').checked = true; document.getElementById('cp-tbc').checked = true; document.getElementById('cp-skip').checked = true;
+    cpPending = null; cpOverlay.hidden = false; track('rec_copy_open'); cpRefresh();
+  }
+  function cpClose(){ cpOverlay.hidden = true; cpPlan = null; }
+  function cpBuild(){
+    var from = cpVal('cp-from'), to = cpVal('cp-to'), start = cpVal('cp-start'), times = Math.max(1, Math.min(26, Math.floor(Number(cpVal('cp-times')) || 1)));
+    var names = document.getElementById('cp-names').checked, tbc = document.getElementById('cp-tbc').checked, skip = document.getElementById('cp-skip').checked, re = /^\d{4}-\d{2}-\d{2}$/;
+    if(!re.test(from) || !re.test(to) || !re.test(start)) return {err:'Zadajte všetky tri dátumy.'};
+    if(cpDow(from) !== 1) return {err:'Zdroj musí začínať v pondelok.'};
+    if(cpDow(to) !== 0) return {err:'Zdroj musí končiť v nedeľu.'};
+    if(cpDow(start) !== 1) return {err:'„Vložiť od“ musí byť pondelok.'};
+    if(to < from) return {err:'Zdroj „do“ je pred zdrojom „od“.'};
+    if(start <= to) return {err:'Vkladať treba až po zdrojovom období (nesmie sa prekrývať).'};
+    var len = recDaysBetween(from, to) + 1, shift0 = recDaysBetween(from, start), end = addDays(start, len * times - 1);
+    if(recDaysBetween(from, end) > 400) return {err:'Obdobie je príliš dlhé (najviac 400 dní od zdroja po koniec).'};
+    if(!recCovered(from, end)) return {load:[from, end]};
+    var src = rec.shifts.filter(function(s){ return s.date >= from && s.date <= to; }), have = {}, items = [], closed = {}, exist = {}, gone = 0, i;
+    rec.shifts.forEach(function(s){ if(s.date >= start && s.date <= end) have[s.date] = 1; });
+    for(i = 0; i < times; i++) src.forEach(function(s){
+      var date = addDays(s.date, shift0 + i * len);
+      if(have[date]){ exist[date] = 1; return; }
+      if(skip && (recDay(date).closed || blocksOnDate(date).some(function(b){ return b.allDay; }))){ closed[date] = 1; return; }
+      var pid = names ? s.personId : '';
+      if(pid && !rec.people.some(function(p){ return p.id === pid; })){ pid = ''; gone++; }
+      items.push({date:date, start:s.start, durationMin:s.durationMin, personId:pid, notes:s.notes, kind:s.kind, tbc:tbc || s.tbc});
+    });
+    return {items:items, src:src.length, closed:Object.keys(closed).length, exist:Object.keys(exist).length, gone:gone, from:start, end:end};
+  }
+  function cpRefresh(){
+    var p = cpBuild(), note = document.getElementById('cpNote'), sum = document.getElementById('cpSum'), go = document.getElementById('cpGo');
+    cpPlan = p;
+    if(p.err){ note.textContent = p.err; sum.textContent = ''; go.disabled = true; return; }
+    if(p.load){ note.textContent = 'Načítavam smeny…'; sum.textContent = ''; go.disabled = true; recEnsure(p.load[0], p.load[1], function(){ if(!cpOverlay.hidden) cpRefresh(); }); return; }
+    var open = p.items.filter(function(x){ return !x.personId; }).length, lines = [];
+    lines.push('Vo zdroji je ' + p.src + ' ' + (p.src === 1 ? 'smena' : (p.src < 5 ? 'smeny' : 'smien')) + '. Vkladá sa do ' + fmtShortDate(p.from) + ' – ' + fmtShortDate(p.end) + '.');
+    if(p.exist) lines.push('Preskočených ' + recN(p.exist, ['deň', 'dni', 'dní']) + ': už tam sú smeny.');
+    if(p.closed) lines.push('Preskočených ' + recN(p.closed, ['deň', 'dni', 'dní']) + ': zatvorené alebo blokované.');
+    if(p.gone) lines.push(recN(p.gone, ['smena', 'smeny', 'smien']) + ' bez mena: osoba už nie je na recepcii.');
+    if(p.items.length > CP_MAX) lines.push('Najviac ' + CP_MAX + ' smien naraz. Skráťte zdroj alebo počet opakovaní.');
+    note.textContent = lines.join(' ');
+    sum.textContent = p.items.length ? recN(p.items.length, ['nová smena', 'nové smeny', 'nových smien']) + (open ? ' (z toho ' + open + ' voľných)' : '') : 'Nie je čo skopírovať.';
+    go.disabled = !p.items.length || p.items.length > CP_MAX;
+  }
+  function cpSend(body){
+    var go = document.getElementById('cpGo'); go.disabled = true; go.textContent = 'Kopíruje sa…';
+    safePost(body).then(function(d){
+      go.textContent = 'Skopírovať'; go.disabled = false;
+      if(d && d.error === 'outdated') return;
+      if(isAuthError(d)) return leave('Prihlásenie vypršalo. Prihláste sa znova.');
+      if(d && d.ok){
+        var n = body.put.length; cpPending = null; cpClose(); recTake(d); toast('Skopírovaných ' + n + ' smien ✓ — skontrolujte ich a upravte');
+        rec.anchor = body.put[0].date; rec.follow = true; recDrawWeek(); return;
+      }
+      if(!d || d.error === 'network' || d.error === 'server'){ toast('Spojenie zlyhalo — skúste to znova (nič sa nezdvojí).', 5000); return; }
+      cpPending = null; toast(d.message || 'Smeny sa nepodarilo skopírovať.', 6000);
+    });
+  }
+  document.getElementById('cpGo').addEventListener('click', function(){
+    var p = cpPlan; if(!p || !p.items || !p.items.length || p.items.length > CP_MAX) return;
+    var key = JSON.stringify(p.items.map(function(x){ return [x.date, x.start, x.personId, x.kind]; }));
+    if(cpPending && cpPending.key === key){ cpSend(cpPending.body); return; }   // retry after a lost answer: the same request id
+    var body = {op:'shiftsave', rid:recNewRid(), from:rec.covFrom || addDays(TODAY, -35), to:(rec.covTo && rec.covTo > p.end) ? rec.covTo : p.end,
+      put:p.items.map(function(x, n){ return {_new:true, id:'c' + n + '_' + Math.random().toString(36).slice(2, 8), date:x.date, start:x.start, durationMin:x.durationMin, personId:x.personId, notes:x.notes, kind:x.kind, tbc:x.tbc}; })};
+    cpPending = {key:key, body:body}; track('rec_copy_go'); cpSend(body);
+  });
+  ['cp-from', 'cp-to', 'cp-start', 'cp-times', 'cp-names', 'cp-tbc', 'cp-skip'].forEach(function(id){ var el = document.getElementById(id); el.addEventListener('input', function(){ cpPending = null; cpRefresh(); }); el.addEventListener('change', function(){ cpPending = null; cpRefresh(); }); });
+  document.getElementById('recCopyBtn').addEventListener('click', cpOpen);
+  document.getElementById('cpClose').addEventListener('click', cpClose);
+  cpOverlay.addEventListener('mousedown', function(e){ cpDown = (e.target === cpOverlay); });
+  cpOverlay.addEventListener('touchstart', function(e){ cpDown = (e.target === cpOverlay); }, {passive:true});
+  cpOverlay.addEventListener('click', function(e){ var d = cpDown; cpDown = false; if(e.target === cpOverlay && d) cpClose(); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !cpOverlay.hidden) cpClose(); });
 
   // ---- Výkaz: hours worked at the desk in a month (shifts that have ended), next to the person's training hours ----
   var recRepTouched = false;
@@ -6293,9 +6494,8 @@
     mSel.value = (recRepTouched && months.indexOf(keepM) !== -1) ? keepM : prevYm;
     var admin = recIsAdmin(); document.getElementById('recRepPersonField').hidden = !admin;
     if(admin){
-      var seen = {}, list = [];
+      var seen = {}, list = [];   // only people who are marked "Na recepcii" (in Tím)
       rec.people.forEach(function(p){ seen[p.id] = 1; list.push({id:p.id, name:p.name}); });
-      rec.shifts.forEach(function(s){ if(!seen[s.personId]){ seen[s.personId] = 1; list.push({id:s.personId, name:s.personName}); } });
       list.sort(function(a, b){ return a.name.localeCompare(b.name); });
       pSel.innerHTML = list.map(function(p){ return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join('');
       if(keepP && list.some(function(p){ return p.id === keepP; })) pSel.value = keepP;
