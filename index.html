@@ -91,6 +91,7 @@
   #tabs .tab:hover{ background:var(--surface); }
   #tabs .tab.active{ background:var(--accent); color:var(--accent-ink); box-shadow:var(--shadow); }
   @media (max-width:640px){ #tabs{ width:100%; flex-wrap:nowrap; } #tabs .tab{ flex:1; padding:11px 8px; font-size:15px; } }
+  @media (max-width:480px){ #tabs{ gap:3px; padding:4px; } #tabs .tab{ min-width:0; padding:11px 2px; font-size:clamp(10.5px, 3.3vw, 13px); letter-spacing:0; } }   /* five tabs (with Recepcia) must fit a phone without pushing the page sideways */
   /* Stav + Klient choice buttons in the training form: all options visible, the chosen one filled, the others greyed */
   .choice-row{ display:flex; gap:12px 26px; flex-wrap:wrap; align-items:flex-end; padding-bottom:12px; border-bottom:1px solid var(--border-soft); }
   .choice-grp{ display:flex; flex-direction:column; gap:5px; }
@@ -247,7 +248,7 @@
   .session-block.dim{ opacity:0.2; filter:saturate(0.3); }
   #authGate{ position:fixed; inset:0; z-index:1000; background:var(--bg); display:flex; align-items:center; justify-content:center; padding:16px; }
   #resetBtn{ display:none !important; }
-  body.ro #addSessionBtn, body.ro #addBlockBtn, body.ro .trainer-add{ display:none !important; }
+  body.ro #addSessionBtn, body.ro #addBlockBtn, body.ro #extendBtn, body.ro .trainer-add{ display:none !important; }
   body.ro .team-role-select, body.ro .team-flag, body.ro .toggle-status, body.ro .delete-trainer, body.ro .restore-trainer, body.ro .mark-paid-btn{ pointer-events:none; opacity:0.55; }
   .save-status{ font-size:12px; color:var(--ink-dim); min-width:110px; }
   .save-status.saving, .save-status.retrying{ color:var(--warning); }
@@ -317,6 +318,16 @@
   .session-block .sb-time{ font-size:10.5px; font-weight:600; font-variant-numeric:tabular-nums; opacity:0.9; white-space:nowrap; }
   .session-block .sb-type{ font-size:12px; font-weight:700; margin-bottom:1px; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; overflow:hidden; word-break:break-word; }
   .session-block .sb-trainers{ font-size:10.5px; font-weight:600; opacity:1; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  /* how many people are in the training: a small pill in the tile's top-right corner, so it never pushes the name out */
+  .session-block .sb-ppl{ position:absolute; top:2px; right:4px; display:inline-flex; align-items:center; gap:2px; font-size:10px; font-weight:700; line-height:1; padding:2px 5px 2px 4px; border-radius:9px; background:color-mix(in srgb, currentColor 16%, transparent); pointer-events:none; }
+  .session-block.has-ppl .sb-type{ padding-right:30px; }
+  /* Predĺžiť opakovanie */
+  .ext-row{ display:grid; grid-template-columns:22px 1fr auto; gap:8px; align-items:start; padding:8px 0; border-bottom:1px solid var(--border-soft); }
+  .ext-row input{ margin-top:3px; }
+  .ext-row b{ font-size:13px; }
+  .ext-sub{ font-size:11.5px; color:var(--ink-dim); margin-top:2px; }
+  .ext-warn{ font-size:11.5px; color:var(--hot); font-weight:600; margin-top:2px; }
+  .ext-n{ font-size:12.5px; font-weight:700; white-space:nowrap; }
   .session-block .sb-tag{ font-weight:400; opacity:0.85; }
   @media (max-width:700px){ .session-block .sb-tag{ display:none; } }   /* phones: no tag on the tile, trainers get the room */
   .session-block .sb-badges{ font-size:10.5px; font-weight:700; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -370,7 +381,7 @@
     #userMenuBtn{ max-width:150px; }
     .user-menu-who{ display:block; padding:8px 10px 6px; font-size:12.5px; font-weight:700; border-bottom:1px solid var(--border-soft); margin-bottom:4px; }
     #roleBanner:not(.keep){ display:none; }
-    #addBlockBtn{ display:none !important; }
+    #addBlockBtn, #extendBtn{ display:none !important; }
     .focus-lbl{ display:none; }
     .fab-long{ display:none; }
     .fab-short{ display:inline; }
@@ -806,6 +817,7 @@
         <div class="cal-actions" style="display:flex; gap:8px;">
           <button class="btn btn-primary btn-sm" id="addSessionBtn"><span class="fab-long">+ Pridať tréning</span><span class="fab-short">+ Tréning</span></button>
           <button class="btn btn-sm" id="addBlockBtn">+ Blokovať čas</button>
+          <button class="btn btn-sm" id="extendBtn" hidden title="Predĺžiť týždenne opakované tréningy Vertigo (napr. na január a ďalej)">↻ Predĺžiť opakovanie</button>
         </div>
       </div>
       <div class="cal-row2">
@@ -1275,6 +1287,20 @@
       <div id="hoursRows"></div>
     </div>
     <div class="modal-foot"><span></span><button class="btn btn-primary" id="hoursSave" type="button">Uložiť</button></div>
+  </div>
+</div>
+
+<!-- Predĺžiť opakované tréningy (owner / recepcia) -->
+<div class="modal-overlay" id="extendOverlay" hidden>
+  <div class="modal" style="width:640px;">
+    <div class="modal-head"><div><h3 style="font-size:15px;">Predĺžiť opakované tréningy</h3><div style="font-size:10.5px; color:var(--ink-faint); margin-top:2px;">Týždenné tréningy Vertigo pokračujú po svojom poslednom termíne. Nové tréningy sú <b>predbežné</b> — potvrdíte ich v Reporty → Na potvrdenie.</div></div><button class="btn btn-ghost btn-sm" id="extendClose" type="button">✕</button></div>
+    <div class="modal-body">
+      <div class="field"><label for="ext-until">Predĺžiť do</label><input id="ext-until" type="date"></div>
+      <label class="check-field" style="margin:4px 0 10px;"><input type="checkbox" id="ext-hol"> Vynechať aj štátne sviatky (ak na ne nie je zadaný blok)</label>
+      <div id="extList"></div>
+      <div class="stmt-note" id="extNote"></div>
+    </div>
+    <div class="modal-foot"><span id="extSum" style="font-size:12.5px; font-weight:600;"></span><button class="btn btn-primary" id="extGo" type="button">Vytvoriť predbežné tréningy</button></div>
   </div>
 </div>
 
@@ -1879,6 +1905,7 @@
     var t = isTrainerRole();
     recApplyAccess();
     document.getElementById('addBlockBtn').hidden = t;
+    document.getElementById('extendBtn').hidden = t;
     document.getElementById('resetBtn').hidden = t;
 
     // Trainers see everything except the gym-wide Summary (hours/CSV export), Vertigo payments and Zmeny.
@@ -2265,7 +2292,10 @@
           if(missing) badges.push('<span class="sb-missing">&#9888; chýba '+(s.requiredTrainers - s.trainerIds.length)+'</span>');
           if(s.status==='completed') badges.push('<span class="sb-done">&#10003; Dokončené</span>');
           if(s.paid && paidVisible(s)) badges.push('<span class="sb-done">&#128176; Zaplatené</span>');
-          el.innerHTML = '<div class="sb-type"><span class="sb-time">'+s.start+'–'+s.end+'</span> &middot; '+esc(s.clientName||s.type)+'</div>'+
+          var pplN = (s.people!=null && s.people!=='' && s.status!=='cancelled') ? Number(s.people) : NaN;
+          if(!isNaN(pplN)) el.classList.add('has-ppl');
+          el.innerHTML = (isNaN(pplN) ? '' : '<span class="sb-ppl" title="'+pplN+' '+osobLabel(pplN)+'"><svg viewBox="0 0 24 24" width="10" height="10" fill="currentColor" aria-hidden="true"><circle cx="12" cy="7.5" r="4.2"/><path d="M3.5 21c0-4.7 3.8-8.2 8.5-8.2s8.5 3.5 8.5 8.2z"/></svg>'+pplN+'</span>')+
+            '<div class="sb-type"><span class="sb-time">'+s.start+'–'+s.end+'</span> &middot; '+esc(s.clientName||s.type)+'</div>'+
             (badges.length ? '<div class="sb-badges">'+badges.join(' &middot; ')+'</div>' : '')+
             '<div class="sb-trainers">'+trNames+(s.tag ? (trNames ? ' ' : '')+'<span class="sb-tag">'+(trNames ? '&middot; ' : '')+esc(s.tag)+'</span>' : '')+'</div>';
           el.addEventListener('click', function(s){ return function(e){
@@ -2996,6 +3026,129 @@
     if(first) logChange('created', first, {count:n});
     saveState(); closeModal(); renderAll();
   }
+  // ---------- Predĺžiť opakovanie (owner / recepcia): weekly Vertigo series carry on after their last date, as tentative trainings ----------
+  // The series id stays, so "Tento a budúce tréningy" keeps working across the old and the new part. Nothing is copied from one-off or private trainings.
+  var EXT_CAP = 400;   // the server takes at most 500 changes per save
+  var extOverlay = document.getElementById('extendOverlay'), extDown = false, extPlan = [], extOff = {}, extNoteTxt = '';
+  var EXT_DOW = ['Ne','Po','Ut','St','Št','Pi','So'];
+  function extD(iso){ var p = iso.split('-'); return (+p[2]) + '. ' + (+p[1]) + '.'; }
+  function extPl(n){ return n === 1 ? 'tréning' : (n >= 2 && n <= 4 ? 'tréningy' : 'tréningov'); }
+  function extDefaultUntil(){ var d = new Date(TODAY + 'T00:00:00'); d.setMonth(d.getMonth() + 4, 0); return isoOf(d); }   // end of the month 3 months ahead
+  function extTrainerGone(id, date){ var t = trainerById(id); return !t || t.hidden || (t.status === 'inactive' && (!t.until || t.until < date)); }
+  function extBuild(until, skipHol){
+    var groups = {}, plan = [], ended = [], upTo = 0;
+    sessions.forEach(function(s){ if(!s.seriesId || s._archived || !isGymSession(s)) return; (groups[s.seriesId] = groups[s.seriesId] || []).push(s); });
+    function byDate(a, b){ return a.date === b.date ? toMin(a.start) - toMin(b.start) : (a.date < b.date ? -1 : 1); }
+    Object.keys(groups).forEach(function(sid){
+      var all = groups[sid].slice().sort(byDate), last = all[all.length - 1];
+      if(last.date < addDays(TODAY, -14)) return;                               // finished long ago: not a series anybody still expects
+      var act = all.filter(function(x){ return x.status !== 'cancelled'; });
+      if(last.status === 'cancelled' || !act.length){ ended.push(last); return; } // the series was ended by cancelling its tail: that was somebody's decision
+      if(last.date >= until){ upTo++; return; }
+      var recent = act.slice(-4), key = function(x){ return JSON.stringify([x.start, x.durationMin, x.people == null ? null : x.people, x.requiredTrainers, (x.trainerIds || []).slice().sort(), x.clientName, x.tag, x.color, x.type, x.phone]); };
+      var cnt = {}, best = null, wdc = {}, wd = null;
+      recent.forEach(function(x){ cnt[key(x)] = (cnt[key(x)] || 0) + 1; var w = new Date(x.date + 'T00:00:00').getDay(); wdc[w] = (wdc[w] || 0) + 1; });
+      recent.forEach(function(x){ if(!best || cnt[key(x)] >= cnt[key(best)]) best = x; var w = new Date(x.date + 'T00:00:00').getDay(); if(wd === null || wdc[w] >= wdc[wd]) wd = w; });   // the usual pattern of the last weeks (ties: the latest)
+      var notes = (act.length >= 2 && act[act.length - 1].notes === act[act.length - 2].notes) ? (act[act.length - 1].notes || '') : '';
+      var d = addDays(last.date, 1); while(new Date(d + 'T00:00:00').getDay() !== wd) d = addDays(d, 1);
+      var items = [], skipped = [], droppedIds = {}, sMin = toMin(best.start), eMin = sMin + best.durationMin;
+      for(; d <= until; d = addDays(d, 7)){
+        if(all.some(function(x){ return x.date === d; })) continue;             // already there (e.g. run twice)
+        var blk = blocksOnDate(d).filter(function(b){ return overlaps(blockStartMin(b), blockEndMin(b), sMin, eMin); })[0];
+        if(blk){ skipped.push({date:d, why:blk.label || 'Blok'}); continue; }
+        var hol = skipHol ? (recHolidays(+d.slice(0, 4))[d] || '') : '';
+        if(hol){ skipped.push({date:d, why:hol}); continue; }
+        var kept = (best.trainerIds || []).filter(function(id){ if(extTrainerGone(id, d)){ droppedIds[id] = 1; return false; } return true; });
+        items.push({date:d, trainerIds:kept});
+      }
+      if(!items.length && !skipped.length) return;
+      plan.push({sid:sid, tpl:best, wd:wd, notes:notes, items:items, skipped:skipped, dropped:Object.keys(droppedIds), last:last.date, conflicts:0});
+    });
+    // clashes: with trainings that exist, and between the new ones themselves
+    var byDay = {};
+    plan.forEach(function(p){
+      var sMin = toMin(p.tpl.start), eMin = sMin + p.tpl.durationMin;
+      p.items.forEach(function(it){
+        var n = getConflicts({date:it.date, start:p.tpl.start, end:toHHMM(eMin), trainerIds:it.trainerIds}, null).length;
+        (byDay[it.date] = byDay[it.date] || []).forEach(function(o){
+          if(overlaps(sMin, eMin, o.s, o.e) && o.t.some(function(id){ return it.trainerIds.indexOf(id) !== -1; })) n++;
+        });
+        byDay[it.date].push({s:sMin, e:eMin, t:it.trainerIds});
+        p.conflicts += n;
+      });
+    });
+    plan.sort(function(a, b){ return (a.wd || 7) - (b.wd || 7) || toMin(a.tpl.start) - toMin(b.tpl.start) || (a.tpl.clientName || '').localeCompare(b.tpl.clientName || ''); });
+    return {plan:plan, ended:ended, upTo:upTo};
+  }
+  function extDraw(){
+    var until = document.getElementById('ext-until').value, list = document.getElementById('extList'), note = document.getElementById('extNote'), go = document.getElementById('extGo');
+    go.disabled = true;
+    if(!until || until <= TODAY || until > addDays(TODAY, 400)){ list.innerHTML = '<div class="agenda-empty">Zadajte dátum „Predĺžiť do“ (najviac približne rok dopredu).</div>'; note.textContent = ''; document.getElementById('extSum').textContent = ''; extPlan = []; return; }
+    var r = extBuild(until, document.getElementById('ext-hol').checked); extPlan = r.plan;
+    list.innerHTML = r.plan.length ? r.plan.map(function(p, i){
+      var t = p.tpl, names = (t.trainerIds || []).map(trainerName).join(', ') || 'bez trénera', ppl = (t.people != null && t.people !== '') ? ' · ' + t.people + ' ' + osobLabel(Number(t.people)) : '';
+      var warn = '';
+      if(p.dropped.length) warn += '<div class="ext-warn">⚠ Bez ' + esc(p.dropped.map(trainerName).join(', ')) + ' (už nepôsobí) — tréning bude chýbať tréner.</div>';
+      if(p.conflicts) warn += '<div class="ext-warn">⚠ ' + p.conflicts + ' × sa prekrýva s iným tréningom trénera.</div>';
+      var sk = p.skipped.length ? '<div class="ext-sub">Vynechané: ' + p.skipped.map(function(x){ return extD(x.date) + ' (' + esc(x.why) + ')'; }).join(', ') + '</div>' : '';
+      return '<div class="ext-row"><input type="checkbox" class="ext-on" data-i="' + i + '"' + (extOff[p.sid] ? '' : ' checked') + ' aria-label="Predĺžiť"><div><b>' + EXT_DOW[p.wd] + ' ' + t.start + '–' + toHHMM(toMin(t.start) + t.durationMin) + ' · ' + esc(t.clientName || t.type) + '</b>' +
+        '<div class="ext-sub">' + esc(names) + esc(ppl) + (t.tag ? ' · ' + esc(t.tag) : '') + ' · doteraz do ' + extD(p.last) + '</div>' + warn + sk + '</div><div class="ext-n">+' + p.items.length + '</div></div>';
+    }).join('') : '<div class="agenda-empty">Nie je čo predĺžiť: žiadne týždenné tréningy Vertigo nekončia pred týmto dátumom.</div>';
+    var bits = [];
+    if(r.upTo) bits.push(r.upTo + ' ' + (r.upTo === 1 ? 'séria už trvá' : 'sérií už trvá') + ' do tohto dátumu alebo dlhšie');
+    if(r.ended.length) bits.push('Končia zrušeným tréningom (nezahrnuté, riešte ručne): ' + r.ended.map(function(x){ return (x.clientName || x.type) + ' (' + EXT_DOW[new Date(x.date + 'T00:00:00').getDay()] + ' ' + x.start + ')'; }).join(', '));
+    note.textContent = bits.join('. ') + (bits.length ? '.' : '') + ' Opakovania, ktoré už existujú, sa nezdvojujú; dni s blokom sa vynechávajú.';
+    extSum();
+  }
+  function extSum(){
+    var picks = extPlan.filter(function(p){ return !extOff[p.sid]; }), n = picks.reduce(function(a, p){ return a + p.items.length; }, 0), go = document.getElementById('extGo'), el = document.getElementById('extSum');
+    el.style.color = '';
+    if(n > EXT_CAP){ el.textContent = n + ' ' + extPl(n) + ' je naraz priveľa (najviac ' + EXT_CAP + '): vyberte skorší dátum alebo menej sérií.'; el.style.color = 'var(--hot)'; go.disabled = true; return; }
+    el.textContent = picks.length + ' ' + (picks.length === 1 ? 'séria' : (picks.length >= 2 && picks.length <= 4 ? 'série' : 'sérií')) + ' · ' + n + ' nových ' + (n === 1 ? 'tréning' : (n >= 2 && n <= 4 ? 'tréningy' : 'tréningov'));
+    go.disabled = !n;
+  }
+  function extOpen(){
+    if(!isAdminOrOwnerRole() || READ_ONLY) return;
+    track('ext_open'); extOff = {};
+    document.getElementById('ext-until').value = extDefaultUntil(); document.getElementById('ext-hol').checked = false;
+    document.getElementById('extGo').textContent = 'Vytvoriť predbežné tréningy';
+    extDraw(); extOverlay.hidden = false; extOverlay.querySelector('.modal').scrollTop = 0;
+  }
+  function extClose(){ extOverlay.hidden = true; }
+  function extApply(){
+    if(!isAdminOrOwnerRole() || READ_ONLY) return;
+    var picks = extPlan.filter(function(p){ return !extOff[p.sid]; }), total = picks.reduce(function(a, p){ return a + p.items.length; }, 0);
+    if(!total || total > EXT_CAP) return;
+    picks.forEach(function(p){
+      var t = p.tpl, first = null;
+      p.items.forEach(function(it){
+        var inst = {id:uid('s'), date:it.date, start:t.start, durationMin:t.durationMin, end:toHHMM(toMin(t.start) + t.durationMin), tag:t.tag || '', color:t.color, type:t.type,
+                    clientName:t.clientName || '', phone:t.phone || '', people:(t.people == null ? null : t.people), requiredTrainers:t.requiredTrainers, trainerIds:it.trainerIds.slice(),
+                    status:'tentative', notes:p.notes, seriesId:p.sid, paid:false, paidBy:null, paidAt:null};
+        stampCreated(inst); sessions.push(inst); if(!first) first = inst;
+      });
+      if(first) logChange('created', first, {count:p.items.length});
+    });
+    track('ext_create');
+    saveState(); extClose(); renderAll();
+    toast('Pridaných ' + total + ' ' + extPl(total) + ' (predbežné). Potvrdíte ich v Reporty → Na potvrdenie.', 7000);
+  }
+  document.getElementById('extendBtn').addEventListener('click', extOpen);
+  document.getElementById('extendClose').addEventListener('click', extClose);
+  extOverlay.addEventListener('mousedown', function(e){ extDown = (e.target === extOverlay); });
+  extOverlay.addEventListener('touchstart', function(e){ extDown = (e.target === extOverlay); }, {passive:true});
+  extOverlay.addEventListener('click', function(e){ var d = extDown; extDown = false; if(e.target === extOverlay && d) extClose(); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !extOverlay.hidden && confirmOverlay.hidden) extClose(); });
+  document.getElementById('ext-until').addEventListener('change', extDraw);
+  document.getElementById('ext-hol').addEventListener('change', extDraw);
+  document.getElementById('extList').addEventListener('change', function(e){
+    var c = e.target.closest ? e.target.closest('.ext-on') : null; if(!c) return;
+    var p = extPlan[+c.getAttribute('data-i')]; if(!p) return;
+    if(c.checked) delete extOff[p.sid]; else extOff[p.sid] = 1;
+    extSum();
+  });
+  document.getElementById('extGo').addEventListener('click', extApply);
+
   function saveSingleNew(f){
     if(isTrainerRole() && !enforceTrainerLimits(f, null)) return;
     keepPrivateOnlyOffGym(f, null);
@@ -4379,7 +4532,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-12-07-launch-60', serverBuild = '?';
+  var PAGE_BUILD = '2026-12-07-launch-62', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
@@ -5205,7 +5358,7 @@
       '<p>Kliknutím na tréning ho otvoríte. Na tablete: prvé klepnutie ukáže náhľad, tlačidlo <b>Otvoriť</b> ho otvorí.</p>']);
     S.push(['Pridať tréning', false,
       '<p>Tlačidlo <b>+ Pridať tréning</b> alebo kliknutie na prázdne miesto v kalendári. Hore vyberte <b>Stav</b> (Predbežné / Potvrdené / Dokončené) a <b>Klient</b> (Vertigo klient alebo Súkromný klient), potom vyplňte klienta, čas, dĺžku a trénerov.' + (ext ? '' : ' Ak máte zapnutý pohľad <b>Súkromné</b>, nový tréning sa predvolí ako <b>Súkromný klient</b>.') + '</p>' +
-      (ext ? '' : '<p><b>Opakovaný tréning:</b> zaškrtnite „Opakuje sa týždenne“ a zadajte dátum, dokedy sa má opakovať.</p>') +
+      (ext ? '' : '<p><b>Opakovaný tréning:</b> zaškrtnite „Opakuje sa týždenne“ a zadajte dátum, dokedy sa má opakovať.' + (admin ? ' Keď séria skončí, tlačidlo <b>↻ Predĺžiť opakovanie</b> (na počítači) ju predĺži pre všetky vybrané týždenné tréningy Vertigo naraz; nové tréningy sú predbežné a potvrdíte ich v Reporty → Na potvrdenie.' : '') + '</p>') +
       (role === 'trainer' ? '<p>Seba ako trénera ste pri novom tréningu už zaškrtnutý(á).</p>' : '')]);
     S.push(['Upraviť, zrušiť, vrátiť', false,
       '<p>Otvorte tréning a zmeňte, čo treba. Pri <b>opakovanom</b> tréningu sa opýta, či zmenu použiť <b>Len tento tréning</b>, alebo <b>Tento a budúce tréningy</b>.</p>' +
