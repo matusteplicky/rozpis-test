@@ -1366,8 +1366,8 @@
   <div class="modal" style="width:500px;">
     <div class="modal-head"><div><h3 style="font-size:15px;">Vytvoriť mesiac</h3><div style="font-size:10.5px; color:var(--ink-faint); margin-top:2px;">Z typického týždňa vznikne celý mesiac smien. Smeny bez mena budú voľné na obsadenie.</div></div><button class="btn btn-ghost btn-sm" id="monClose" type="button">✕</button></div>
     <div class="modal-body">
-      <div class="field"><label for="mon-month">Mesiac</label><input id="mon-month" type="month"></div>
-      <label class="check-field" style="margin:4px 0 8px;"><input type="checkbox" id="mon-names" checked> Priradiť obvyklých ľudí (inak budú všetky smeny voľné)</label>
+      <div class="field"><label for="mon-mm">Mesiac</label><div style="display:flex; gap:8px;"><select id="mon-mm" style="flex:2;"></select><select id="mon-yy" style="flex:1;"></select></div></div>
+      <label class="check-field" style="margin:4px 0 8px;"><input type="checkbox" id="mon-names" checked> Priradiť ľudí podľa typického týždňa (inak budú všetky smeny voľné)</label>
       <div class="stmt-note" id="monNote" style="margin-top:4px;"></div>
       <div style="margin-top:10px;"><button class="btn btn-sm" type="button" id="monEditPat">Upraviť typický týždeň</button></div>
     </div>
@@ -4656,7 +4656,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-12-10-launch-73', serverBuild = '?';
+  var PAGE_BUILD = '2026-12-10-launch-75', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
@@ -6714,13 +6714,16 @@
   function monOpen(){
     if(!recIsAdmin() || READ_ONLY) return;
     var d = new Date(TODAY + 'T12:00:00'); d.setDate(1); d.setMonth(d.getMonth() + 1);
-    document.getElementById('mon-month').value = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
+    var yy = new Date(TODAY + 'T12:00:00').getFullYear();   // own selects: a month input shows the browser's language, not Slovak
+    document.getElementById('mon-mm').innerHTML = MONTH_FULL.map(function(n, i){ return '<option value="' + ('0' + (i + 1)).slice(-2) + '">' + n.charAt(0).toUpperCase() + n.slice(1) + '</option>'; }).join('');
+    document.getElementById('mon-yy').innerHTML = [yy, yy + 1, yy + 2].map(function(y){ return '<option value="' + y + '">' + y + '</option>'; }).join('');
+    document.getElementById('mon-mm').value = ('0' + (d.getMonth() + 1)).slice(-2); document.getElementById('mon-yy').value = String(d.getFullYear());
     document.getElementById('mon-names').checked = true; track('rec_month_open');
     monOverlay.hidden = false; monRefresh();
   }
   function monClose(){ monOverlay.hidden = true; monPlan = null; }
   function monBuild(){
-    var m = document.getElementById('mon-month').value, names = document.getElementById('mon-names').checked;
+    var m = document.getElementById('mon-yy').value + '-' + document.getElementById('mon-mm').value, names = document.getElementById('mon-names').checked;
     if(!/^\d{4}-\d{2}$/.test(m)) return {err:'Vyber mesiac.'};
     if(!rec.pattern.length) return {empty:true};
     var y = Number(m.slice(0, 4)), mo = Number(m.slice(5, 7)), n = new Date(y, mo, 0).getDate(), from = m + '-01', to = m + '-' + ('0' + n).slice(-2);
@@ -6759,7 +6762,7 @@
     sum.textContent = p.items.length ? 'Vznikne ' + recN(p.items.length, ['smena', 'smeny', 'smien']) + (open ? ' (z toho ' + open + ' voľných)' : '') : 'Nie je čo vytvoriť.';
     go.disabled = !p.items.length || p.items.length > MON_MAX;
   }
-  ['mon-month', 'mon-names'].forEach(function(id){ var el = document.getElementById(id); el.addEventListener('input', monRefresh); el.addEventListener('change', monRefresh); });
+  ['mon-mm', 'mon-yy', 'mon-names'].forEach(function(id){ var el = document.getElementById(id); el.addEventListener('input', monRefresh); el.addEventListener('change', monRefresh); });
   document.getElementById('monGo').addEventListener('click', function(){
     var p = monPlan; if(!p || !p.items || !p.items.length || p.items.length > MON_MAX) return;
     var body = {rid:recNewRid(), put:p.items.map(function(x, n){ return {_new:true, id:'m' + n + '_' + Math.random().toString(36).slice(2, 8), date:x.date, start:x.start, durationMin:x.durationMin, personId:x.personId, notes:x.notes, kind:x.kind, tbc:false, color:''}; })};
