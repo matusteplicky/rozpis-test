@@ -596,6 +596,13 @@
   .rec-brush .rb-chip.on{ background:var(--accent); color:var(--accent-ink); border-color:var(--accent); }
   .rec-brush .rb-chip small{ opacity:.7; margin-left:5px; font-weight:500; }
   body.rec-brushing .rec-todo.float{ bottom:74px; }
+  body.rec-brushing #recGrid{ padding-bottom:130px; }
+  @media (min-width:821px){ .rec-brush{ flex-wrap:wrap; } .rec-brush .rb-hint{ white-space:normal; } }
+  @media (max-width:820px){ #recGrid{ padding-bottom:140px; } body.rec-brushing #recGrid{ padding-bottom:220px; } }
+  body.rec-sidepal .rec-brush{ left:auto; bottom:auto; right:auto; top:96px; flex-direction:column; flex-wrap:nowrap; align-items:stretch; max-height:calc(100vh - 120px); overflow-y:auto; overflow-x:hidden; border:1px solid var(--border); border-top:2px solid var(--hot); border-radius:12px; padding:10px; box-shadow:0 8px 26px rgba(0,0,0,.25); }
+  body.rec-sidepal .rec-brush .rb-chip{ display:flex; justify-content:space-between; align-items:center; border-radius:10px; text-align:left; }
+  body.rec-sidepal.rec-brushing .rec-todo.float{ bottom:14px; }
+  body.rec-sidepal.rec-brushing #recGrid{ padding-bottom:20px; }
   @media (max-width:820px){ body.rec-brushing .rec-todo.float{ bottom:128px; } body.rec-brushing #recAdd{ bottom:76px; } }
   body.rec-brushing .rec-sb.open, body.rec-brushing .rec-li.open{ cursor:copy; }
   .pat-day{ border:1px solid var(--border); border-radius:10px; padding:8px 10px 10px; margin-bottom:8px; }
@@ -613,6 +620,7 @@
   small.gap{ color:var(--danger); }
   .rec-opts{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
   .rec-ruler .hrow-label{ position:sticky; left:0; z-index:5; }
+  .rec-ruler{ position:sticky; top:0; z-index:8; background:var(--surface); box-shadow:0 1px 0 var(--border-soft); }   /* the hours stay on top while the days scroll */
   .rec-wrap .hrow-body{ cursor:copy; }
   .rec-wrap .hrow-ruler .hrow-body{ cursor:default; }
   .rec-sb.mine{ outline:2px solid var(--hot); outline-offset:-2px; }
@@ -4648,7 +4656,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-12-10-launch-72', serverBuild = '?';
+  var PAGE_BUILD = '2026-12-10-launch-73', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
@@ -6212,7 +6220,7 @@
           ((recDay(date).closed || blocksOnDate(date).some(function(b){ return b.allDay; })) && !list.length ? (recDay(date).closed ? '<div class="rec-li closed">Zatvorené</div>' : '') : list.length ? list.map(function(s){
             return '<div class="rec-li' + (s.personId === me.id ? ' mine' : '') + (s.open ? ' open' : '') + (s.id === rec.flashId ? ' flash' : '') + '" data-id="' + esc(s.id) + '"><span class="rec-dot" style="' + (s.open ? 'border:2px dashed var(--danger);' : 'background:var(--swatch-' + recTileColor(s) + ');') + '"></span><b>' + s.start + '–' + s.end + '</b><span>' + (s.open ? 'VOĽNÉ – obsadiť' : esc(s.personName)) + '</span>' +
               (s.tbc ? '<span class="rec-tag">? overiť</span>' : '') + (s.notes ? '<small>' + esc(s.notes) + '</small>' : '') + '</div>';
-          }).join('') : '<div class="rec-li none">Nikto</div>');
+          }).join('') : '<div class="rec-li none">' + (rec.onlyMine || rec.onlyTodo ? 'Nič nezodpovedá zvolenému filtru' : 'Nikto') + '</div>');
       }).join('') + '</div><button type="button" class="btn agenda-step" data-step="1">Ďalší týždeň ›</button>';
       box.innerHTML = html;
       if(rec.follow){ rec.follow = false; var tgt = dates.indexOf(TODAY) >= 0 ? TODAY : dates[0]; setTimeout(function(){ recScrollTo(tgt, false); }, 0); }
@@ -6273,7 +6281,7 @@
         '<div class="hrow-label"><span class="hrl-dow">' + weekdayShort(d) + '</span>' + d.getDate() + '/' + (d.getMonth() + 1) + recDayBadges(date) + '</div>' +
         '<div class="hrow-body" data-date="' + date + '" style="height:' + (pk.lanes * REC_LANE + REC_PAD) + 'px;">' + shut + bb + gaps + tiles + now + '</div></div>';
     }).join('');
-    box.innerHTML = '<div class="cal-grid-wrap rec-wrap" id="recWrap" style="display:flex; --hour-px:' + pxh + 'px; --body-w:' + bodyW + 'px; --rows-w:' + (bodyW + REC_LABEL) + 'px; --grid-off:' + (((60 - (lo % 60)) % 60) / 60 * pxh) + 'px;"><div class="cal-scroll" id="recScroll" style="overflow-x:hidden;"><div class="cal-rows">' + ruler + rows + '</div></div></div>';
+    box.innerHTML = '<div class="cal-grid-wrap rec-wrap" id="recWrap" style="display:flex; --hour-px:' + pxh + 'px; --body-w:' + bodyW + 'px; --rows-w:' + (bodyW + REC_LABEL) + 'px; --grid-off:' + (((60 - (lo % 60)) % 60) / 60 * pxh) + 'px;"><div class="cal-scroll" id="recScroll" style="overflow:visible;"><div class="cal-rows">' + ruler + rows + '</div></div></div>';
     var sc = document.getElementById('recScroll');
     sc.dataset.lo = lo; sc.dataset.pxh = pxh;
     rec.follow = false;
@@ -6577,6 +6585,13 @@
   function recDrawBrush(){
     var bar = document.getElementById('recBrush'), on = rec.brushOn && recCanWrite() && !recView.hidden && rec.sub === 'week';
     document.body.classList.toggle('rec-brushing', !!on);
+    var side = false, wk = document.getElementById('rec-week');
+    if(on && rec.phone && window.innerWidth > 820 && wk){   // narrow list on a wide screen: the names go to the free space beside it
+      var wr = wk.getBoundingClientRect(), room = window.innerWidth - wr.right - 32;
+      if(room >= 160){ side = true; bar.style.left = (wr.right + 16) + 'px'; bar.style.width = Math.min(240, room) + 'px'; }
+    }
+    if(!side){ bar.style.left = ''; bar.style.width = ''; }
+    document.body.classList.toggle('rec-sidepal', side);
     if(!on){ bar.hidden = true; return; }
     var ds = recDates(), cnt = {};
     ds.forEach(function(d){ recShiftsOn(d).forEach(function(x){ if(x.personId) cnt[x.personId] = (cnt[x.personId] || 0) + 1; }); });
@@ -6586,6 +6601,7 @@
       '<span class="rb-hint">' + (rec.brushPid ? 'Klikaj na voľné smeny.' : 'Vyber osobu, potom klikaj na voľné smeny.') + '</span>' +
       list.map(function(p){ return '<button type="button" class="rb-chip' + (p.id === rec.brushPid ? ' on' : '') + '" data-pid="' + esc(p.id) + '">' + esc(p.name) + '<small>' + (cnt[p.id] || 0) + '</small></button>'; }).join('');
   }
+  window.addEventListener('resize', function(){ if(rec.brushOn) recDrawBrush(); });
   document.getElementById('recBrush').addEventListener('click', function(e){
     if(e.target.closest('[data-done]')){ rec.brushOn = false; rec.brushPid = ''; recDrawWeek(); return; }
     var c = e.target.closest('[data-pid]'); if(!c) return;
