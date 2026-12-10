@@ -638,7 +638,7 @@
   #shiftOverlay .modal-foot{ flex-wrap:wrap; gap:8px; }
   #shSwatches .swatch.auto i{ display:inline-block; width:12px; height:12px; border-radius:4px; margin-left:7px; border:1px solid color-mix(in srgb, var(--ink) 25%, transparent); }
   #shiftEditActions{ flex-wrap:wrap; }
-  .rec-sb.open{ background:var(--danger) !important; color:#fff !important; border:1px solid color-mix(in srgb, var(--danger) 70%, #000); }
+  .rec-sb.open{ background:var(--rec-open) !important; color:#fff !important; border:1px solid #9E0000; box-shadow:0 0 0 1px #9E0000, 0 2px 6px rgba(227,0,15,.45); }
   .rec-sb.tbc{ box-shadow:inset 0 0 0 3px var(--warning); }
   .rec-sb .rec-pill{ position:absolute; top:2px; right:4px; background:var(--warning); color:#fff; font-size:10px; font-weight:800; line-height:1; padding:2px 5px; border-radius:8px; pointer-events:none; }
   .rec-sb.open .rec-pill{ right:auto; left:4px; top:auto; bottom:3px; background:var(--danger); }
@@ -649,12 +649,12 @@
   .rec-leg i{ display:inline-block; width:14px; height:10px; border-radius:3px; }
   .rec-leg .lg-primary{ background:var(--swatch-pink); }
   .rec-leg .lg-support{ background:var(--swatch-orange); }
-  .rec-leg .lg-open{ background:var(--danger); }
+  .rec-leg .lg-open{ background:var(--rec-open); }
   .rec-leg .lg-stripe{ background:repeating-linear-gradient(135deg, var(--ink-faint) 0 2px, transparent 2px 5px); }
   .rec-leg .lg-tbc{ box-shadow:inset 0 0 0 3px var(--warning); background:var(--surface-2); }
   .hrow-label .rec-dn{ display:block; font-size:9.5px; font-weight:800; line-height:1.25; color:var(--danger); }
   .hrow-label .rec-dn.t{ color:var(--warning); }
-  .rec-li.open{ background:var(--danger); color:#fff; font-weight:700; }
+  .rec-li.open{ background:var(--rec-open); color:#fff; font-weight:700; }
   .rec-li.open small{ color:#fff; }
   .rec-li .rec-tag{ font-size:10.5px; font-weight:800; padding:1px 6px; border-radius:8px; background:var(--warning); color:#fff; }
   .rec-li .rec-tag.sup{ background:var(--surface-2); color:var(--ink-dim); border:1px solid var(--border); }
@@ -665,7 +665,8 @@
   @keyframes recFlash{ 0%,60%{ box-shadow:0 0 0 4px var(--hot); } 100%{ box-shadow:0 0 0 0 transparent; } }
   .rec-sb.flash, .rec-li.flash{ animation:recFlash 1.8s ease-out 1; }
   /* launch-77: compact tiles (name + time fill the tile), notes per day beside the calendar */
-  :root{ --swatch-indigo:#4338CA; --swatch-indigo-ink:#FFFFFF; --swatch-brown:#92400E; --swatch-brown-ink:#FFFFFF; --swatch-slate:#475569; --swatch-slate-ink:#FFFFFF;
+  :root{ --rec-open:#E3000F;   /* "voľné": a loud, pure red (white text on it stays readable), the same in light and dark */
+         --swatch-indigo:#4338CA; --swatch-indigo-ink:#FFFFFF; --swatch-brown:#92400E; --swatch-brown-ink:#FFFFFF; --swatch-slate:#475569; --swatch-slate-ink:#FFFFFF;
          --swatch-cyan:#0891B2; --swatch-cyan-ink:#FFFFFF; --swatch-lime:#4D7C0F; --swatch-lime-ink:#FFFFFF; }
   .rec-sb{ display:flex; flex-direction:column; justify-content:center; padding:2px 7px; }
   .rec-sb .rec-n{ font-size:15px; font-weight:800; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -4785,7 +4786,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-12-12-launch-81', serverBuild = '?';
+  var PAGE_BUILD = '2026-12-12-launch-82', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
