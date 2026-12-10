@@ -667,7 +667,8 @@
   /* launch-77: compact tiles (name + time fill the tile), notes per day beside the calendar */
   :root{ --rec-open:#E3000F;   /* "voľné": a loud, pure red (white text on it stays readable), the same in light and dark */
          --swatch-indigo:#4338CA; --swatch-indigo-ink:#FFFFFF; --swatch-brown:#92400E; --swatch-brown-ink:#FFFFFF; --swatch-slate:#475569; --swatch-slate-ink:#FFFFFF;
-         --swatch-cyan:#0891B2; --swatch-cyan-ink:#FFFFFF; --swatch-lime:#4D7C0F; --swatch-lime-ink:#FFFFFF; }
+         --swatch-cyan:#0891B2; --swatch-cyan-ink:#FFFFFF; --swatch-lime:#4D7C0F; --swatch-lime-ink:#FFFFFF;
+         --swatch-sky:#7DD3FC; --swatch-sky-ink:#0B2233; --swatch-violet:#A855F7; --swatch-violet-ink:#FFFFFF; --swatch-grey:#CBD5E1; --swatch-grey-ink:#1A1F26; --swatch-black:#1F1F1F; --swatch-black-ink:#FFFFFF; }
   .rec-sb{ display:flex; flex-direction:column; justify-content:center; padding:2px 7px; }
   .rec-sb .rec-n{ font-size:15px; font-weight:800; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .rec-sb .rec-t{ font-size:12.5px; font-weight:600; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
@@ -708,6 +709,11 @@
   .dc-sw b{ font-size:15px; line-height:1; }
   .dc-sw small{ font-size:9.5px; font-weight:700; line-height:1.1; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
   .dc-note{ font-size:10.5px; color:var(--ink-faint); margin-top:6px; }
+  .rec-search{ display:flex; align-items:center; gap:10px; flex:1 1 220px; max-width:420px; }
+  .rec-search input[type=search]{ flex:1 1 auto; min-width:0; border:1px solid var(--border); background:var(--surface); color:var(--ink); border-radius:8px; padding:7px 11px; font-size:13px; }
+  #recSearchRes{ margin-bottom:10px; }
+  button.rec-leg-p{ border:1px solid var(--border); background:var(--surface); color:inherit; font:inherit; border-radius:999px; padding:2px 9px 2px 6px; margin:2px 6px 2px 0; cursor:pointer; }
+  button.rec-leg-p:hover{ border-color:var(--ink-dim); }
   .rec-tm-more{ border:none; background:none; color:var(--ink-dim); font:inherit; font-size:12.5px; font-weight:600; text-decoration:underline; cursor:pointer; padding:3px 4px; }
   .rec-tm-ok{ font-weight:600; color:var(--ink-dim); }
   .rec-todo.ok{ border-color:var(--border); background:var(--surface-2); }
@@ -1216,6 +1222,7 @@
             <label class="check-field" style="font-weight:500;"><input type="checkbox" id="recOnlyMine"> Len moje</label>
             <label class="check-field" style="font-weight:500;"><input type="checkbox" id="recOnlyTodo"> Len voľné a na potvrdenie</label>
             <label class="check-field" style="font-weight:500;" title="Každý človek má vlastnú farbu (zapamätá sa v tomto prehliadači)"><input type="checkbox" id="recByPerson"> Farba podľa osoby</label>
+            <div class="rec-search"><input id="recSearch" type="search" placeholder="Hľadať osobu, poznámku…  ( / )" autocomplete="off" aria-label="Hľadať v smenách"><label class="check-field" id="recSearchPastWrap" hidden><input type="checkbox" id="recSearchPast"> aj minulé</label></div>
           </div>
           <div class="rec-bar-act" id="recBarAct">
             <button class="btn btn-primary btn-sm" type="button" id="recAdd"><span class="fab-long">+ Nová smena</span><span class="fab-short">+ Smena</span></button>
@@ -1232,6 +1239,7 @@
             </div>
           </div>
         </div>
+        <div class="search-results" id="recSearchRes" hidden></div>
         <div id="recTodoWrap"><div class="rec-todo" id="recTodo" hidden></div></div>
         <div class="rec-brush" id="recBrush" hidden></div>
         <div id="recGrid"></div>
@@ -4801,7 +4809,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-12-12-launch-83', serverBuild = '?';
+  var PAGE_BUILD = '2026-12-12-launch-84', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
@@ -5638,7 +5646,7 @@
     if(recCanOpen()) S.push(['Recepcia', false,
       '<p>Záložka <b>Recepcia</b> je rozpis <b>smien na recepcii</b> (nie tréningov). <b>Rozpis</b> ukazuje týždeň: stĺpec je deň, farebný pás je smena jedného človeka, vaše smeny majú hrubý tmavý rámik. Kalendár je len taký široký, aby sa do najkratšej smeny zmestilo meno a čas; vpravo pri každom dni je stĺpec <b>Kto nemôže</b>. Na širokej obrazovke môžete voľbou <b>Zoznam</b> (vedľa Deň / Týždeň / Mesiac) prepnúť na úzky zoznam dní (ako v telefóne); voľba sa zapamätá v tomto prehliadači.</p>' +
       '<p>Smenu pridáte tlačidlom <b>+ Nová smena</b> alebo kliknutím na prázdne miesto v stĺpci dňa; zadáte <b>Od</b> a <b>Do</b>. <b>Viac ▾ → Vytvoriť mesiac</b> (admin / majiteľ) vytvorí smeny na celý mesiac z <b>typického týždňa</b>: v ňom raz nastavíte obvyklé smeny každého dňa a obvyklého človeka (bez mena = voľná smena). Pred vytvorením ukáže, koľko smien vznikne; dni, keď je zatvorené, preskočí a už existujúce smeny nezmení. Voľné smeny potom rýchlo obsadíte tlačidlom <b>🖌 Priraďovať</b>: vyberiete osobu a klikáte na voľné smeny. <b>Opakovať každý týždeň do</b> vytvorí rovnakú smenu v ďalších týždňoch až po zvolený dátum (najviac 52 týždňov); pod poľom vidíte, koľko smien vznikne. Smeny jedného opakovania patria k sebe: pri úprave alebo mazaní si zvolíte <b>len túto smenu</b>, alebo <b>túto a všetky ďalšie</b> (skoršie sa nezmenia; ukáže sa presne, ktoré to sú). Pri „všetky ďalšie“ sa prenesie len to, čo ste zmenili — ak má niektorá z ďalších smien napríklad inú osobu a vy zmeníte len čas, osoba ostane. ' + 'Smeny môže meniť každý, kto pracuje na recepcii — aj cudziu, do konca dňa smeny (každá zmena sa zapíše do histórie).' + (admin ? ' Smenu z minulých dní môže opraviť len admin alebo majiteľ (oprava odpracovaných hodín).' : ' Smenu z minulých dní opraví admin alebo majiteľ.') + ' Dve smeny tej istej osoby sa v rovnakom čase nedajú.</p>' +
-      '<p><b>Typ smeny</b> (hlavná / podporná) určuje základnú farbu: hlavná je ružová a je navrchu, podporná je oranžová a je pod ňou. Voľbou <b>Farba podľa osoby</b> má namiesto toho každý človek vlastnú farbu (legenda je pod kalendárom; voľba sa zapamätá v tomto prehliadači). Farbu človeka vyberie admin v záložke <b>Tím</b> tlačidlom <b>Farba</b> pod „Na recepcii“ (vidí tam, kto ktorú farbu už má); kto ju nemá vybranú, dostane automatickú. Pri každej smene si môžete zvoliť aj vlastnú <b>farbu</b>; <b>Automaticky</b> ukazuje farbu, ktorá by sa použila. <b>Voľná</b> smena (bez mena, celá červená) čaká na obsadenie: klepnite na ňu a zvoľte <b>Zapísať sa na túto smenu</b>. Hore sa ukazuje, koľko voľných smien a smien na potvrdenie ešte je, <b>po mesiacoch</b> (klik na mesiac vás prenesie k prvej z nich); šípky <b>‹ ›</b> vás k nim prenesú (keď lištu odrolujete z dohľadu, zostane plávať dole na obrazovke). <b>Na potvrdenie</b> (oranžový rámik) znamená, že niečo v smene je nejasné a treba to overiť; po overení v smene zrušte začiarknutie.</p>' +
+      '<p><b>Typ smeny</b> (hlavná / podporná) určuje základnú farbu: hlavná je ružová a je navrchu, podporná je oranžová a je pod ňou. Voľbou <b>Farba podľa osoby</b> má namiesto toho každý človek vlastnú farbu (legenda je pod kalendárom; voľba sa zapamätá v tomto prehliadači). Farbu človeka vyberie admin v záložke <b>Tím</b> tlačidlom <b>Farba</b> pod „Na recepcii“ (vidí tam, kto ktorú farbu už má); kto ju nemá vybranú, dostane automatickú. Kliknutím na meno v legende alebo do poľa <b>Hľadať</b> (skratka „/“) uvidíš len smeny tej osoby (alebo smeny s danou poznámkou, „voľné“, „na potvrdenie“) a ich zoznam; „aj minulé“ pridá aj staršie. Pri každej smene si môžete zvoliť aj vlastnú <b>farbu</b>; <b>Automaticky</b> ukazuje farbu, ktorá by sa použila. <b>Voľná</b> smena (bez mena, celá červená) čaká na obsadenie: klepnite na ňu a zvoľte <b>Zapísať sa na túto smenu</b>. Hore sa ukazuje, koľko voľných smien a smien na potvrdenie ešte je, <b>po mesiacoch</b> (klik na mesiac vás prenesie k prvej z nich); šípky <b>‹ ›</b> vás k nim prenesú (keď lištu odrolujete z dohľadu, zostane plávať dole na obrazovke). <b>Na potvrdenie</b> (oranžový rámik) znamená, že niečo v smene je nejasné a treba to overiť; po overení v smene zrušte začiarknutie.</p>' +
       '<p><b>Kto nemôže</b>: vpravo pri každom dni je, kto v ten deň nemôže (✕, červené) alebo možno môže (?, s poznámkou, napr. „do 16:00“). Klik na toto miesto otvorí zoznam na ten deň. Tlačidlom <b>📅 Kedy nemôžem</b> si každý v mesačnom kalendári naklikne svoje dni naraz (1× nemôžem, 2× možno, 3× zrušiť); admin tam vyberie aj inú osobu. Keď niekoho zapíšete na deň, keď nemôže, stránka upozorní; <b>Vytvoriť mesiac</b> mu v ten deň smenu nedá (ostane voľná).</p>' +
       '<p><b>Výkaz</b> je mesačný prehľad odpracovaných hodín na recepcii (počítajú sa len skončené smeny), s CSV a tlačou/PDF. Hore je súhrn: hodiny v pracovné dni a osobitne hodiny cez víkendy a sviatky (podľa zákona o sviatkoch; Veľká noc sa počíta sama). Pod ním sú podrobnosti na kontrolu; hodiny sú rozdelené na pracovné dni, víkendy a sviatky. Admin/majiteľ môže pri dni zmeniť, ako sa počíta (pracovný deň / víkend / sviatok); zmena sa uloží na server a platí pre všetkých. Admin vidí aj <b>Všetci – prehľad hodín</b>: hodiny každého v mesiaci v jednej tabuľke (aj CSV). Ak ste aj tréner, uvidíte pod ním aj hodiny z tréningov.</p>' +
       (admin ? '<p><b>Kto je na recepcii</b>: <b>Áno</b> = osoba môže mať smeny (ak je tréner, ostáva ním), <b>Iba recepcia</b> = osoba nie je tréner (nedá sa priradiť na tréning, tréningy len vidí).</p>' : '')]);
@@ -6080,7 +6088,8 @@
   // training machinery above can be disturbed by it. One shift = one person from – to. Hours for the report = shifts that have ended.
   var REC_OPEN = 7*60, REC_CLOSE = 22*60 + 30;   // the calendar's day: 7:00–22:30 (earlier only if a shift starts earlier; never later)
   var REC_COLORS = ['blue','orange','green','purple','teal','pink','red','yellow'];
-  var REC_PCOLORS = ['blue','green','purple','teal','yellow','indigo','brown','cyan','slate','lime','orange','pink'];   // "Farba podľa osoby" (no red: red = open)
+  var REC_PCOLORS = ['blue','yellow','green','sky','violet','grey','brown','black'];   // 8 colours far apart (dark and light mixed, easy to tell apart also for older eyes)
+  var REC_PALIAS = {purple:'violet', indigo:'blue', teal:'green', lime:'green', cyan:'sky', slate:'black', orange:'brown', pink:'violet'};   // colours of the earlier 12-colour list   // "Farba podľa osoby" (no red: red = open)
   var rec = {enabled:null, shifts:[], people:[], roster:[], covFrom:'', covTo:'', busy:false, again:null, err:'', hours:null, hoursTab:true, sub:'week', mode:'week', anchor:TODAY, follow:true, onlyMine:false, onlyTodo:false, inflight:0, flashId:'', pattern:[], patternTab:true, brushOn:false, brushPid:'', loadedAt:0, landed:false, pending:null, phone:isPhoneList(), list:false};
   try{ rec.list = localStorage.getItem('rozpis_rec_list') === '1'; rec.phone = isPhoneList() || rec.list; }catch(e){}
   rec.dayNotes = []; rec.dayNotesTab = null; rec.deskMonth = ''; rec.byPerson = false; rec.todoAll = false;
@@ -6100,7 +6109,7 @@
   function recOwnColor(pid){
     var t = trainerById(pid), c = t && t.deskColor;
     if(!c){ var p = rec.people.filter(function(x){ return x.id === pid; })[0] || rec.roster.filter(function(x){ return x.id === pid; })[0]; c = p && p.color; }
-    return REC_PCOLORS.indexOf(c) >= 0 ? c : '';
+    c = REC_PALIAS[c] || c; return REC_PCOLORS.indexOf(c) >= 0 ? c : '';
   }
   function recColor(pid){
     var own = recOwnColor(pid); if(own) return own;
@@ -6329,7 +6338,33 @@
     var a = recPack(prim), b = recPack(sup), na = prim.length ? a.lanes : 0, nb = sup.length ? b.lanes : 0;
     return {items:a.items.concat(b.items.map(function(x){ return {s:x.s, lane:x.lane + na}; })), lanes:Math.max(1, na + nb)};
   }
-  function recVisible(date){ return recShiftsOn(date).filter(function(s){ return (!rec.onlyMine || s.personId === me.id) && (!rec.onlyTodo || s.open || s.tbc); }); }
+  function recVisible(date){ return recShiftsOn(date).filter(function(s){ return (!rec.onlyMine || s.personId === me.id) && (!rec.onlyTodo || s.open || s.tbc) && recQ(s); }); }
+  // ---- search: narrows the calendar to the matching shifts and lists them (upcoming ones unless "aj minulé") ----
+  function recQ(s){
+    if(!rec.q) return true;
+    var hay = normSearch([s.open ? 'voľné voľná' : s.personName, s.notes, s.tbc ? 'na potvrdenie' : '', s.kind === 'support' ? 'podporná' : 'hlavná'].join(' '));
+    return rec.q.split(' ').every(function(w){ return hay.indexOf(w) >= 0; });
+  }
+  function recDM(iso){ var p = iso.split('-'); return Number(p[2]) + '. ' + Number(p[1]) + '.'; }
+  function recDrawSearch(){
+    var box = document.getElementById('recSearchRes'); document.getElementById('recSearchPastWrap').hidden = !rec.q;
+    if(!rec.q){ box.hidden = true; box.innerHTML = ''; return; }
+    var from = rec.qPast ? addDays(TODAY, -183) : TODAY, to = addDays(TODAY, 120);
+    if(!recCovered(from, to) && rec.qAsk !== from + to){ rec.qAsk = from + to; recEnsure(from, to, recDrawWeek); }
+    if(rec.covFrom > from) from = rec.covFrom; if(rec.covTo && rec.covTo < to) to = rec.covTo;
+    var list = rec.shifts.filter(function(s){ return s.date >= from && s.date <= to && (rec.qPast || !recEnded(s)) && recQ(s); })
+      .sort(function(a, b){ return a.date === b.date ? toMin(a.start) - toMin(b.start) : a.date.localeCompare(b.date); });
+    var shown = list.slice(0, 100), range = (rec.qPast ? 'od ' + recDM(from) + ' ' : 'nadchádzajúce ') + 'do ' + recDM(to);
+    box.innerHTML = '<div class="sr-head">' + (list.length ? 'Nájdených: ' + list.length + ' (' + range + ')' + (list.length > 100 ? ' — zobrazených prvých 100' : '') : 'Nič sa nenašlo (' + range + ')' + (rec.qPast ? '' : ' — skús „aj minulé“')) + '</div>' +
+      shown.map(function(s){
+        return '<div class="sr-row" data-rsid="' + esc(s.id) + '" style="border-left-color:' + (s.open ? 'var(--rec-open)' : 'var(--swatch-' + recTileColor(s) + ')') + ';">' +
+          '<div class="sr-when">' + fmtReportDate(s.date) + ' ' + s.start + '–' + s.end + '</div>' +
+          '<div class="sr-main"><b' + (s.open ? ' style="color:var(--rec-open);"' : '') + '>' + (s.open ? 'VOĽNÉ' : esc(s.personName)) + '</b>' + (s.tbc ? ' <span class="rec-tag">? overiť</span>' : '') +
+          '<div class="sr-sub">' + (s.kind === 'support' ? 'podporná' : 'hlavná') + (s.notes ? ' &middot; ' + esc(s.notes) : '') + '</div></div>' +
+          '<button class="btn btn-ghost btn-sm" type="button" data-rscal="1">V kalendári</button></div>';
+      }).join('');
+    box.hidden = false;
+  }
   // what still needs somebody (from today on, in the loaded period): open shifts first, then the unclear ones
   function recTodo(){
     var o = rec.shifts.filter(function(s){ return s.date >= TODAY && s.open; }), c = rec.shifts.filter(function(s){ return s.date >= TODAY && s.tbc && !s.open; });
@@ -6512,7 +6547,7 @@
     awb.hidden = !(recCanWrite() && (onDeskMe || recIsAdmin())); awb.textContent = recIsAdmin() ? '📅 Kto kedy nemôže' : '📅 Kedy nemôžem';
     document.getElementById('recByPerson').checked = rec.byPerson;
     document.getElementById('recLegColors').innerHTML = rec.byPerson
-      ? rec.people.slice().sort(function(a, b){ return a.name.localeCompare(b.name); }).map(function(p){ return '<span class="rec-leg"><i style="background:var(--swatch-' + recColor(p.id) + ');"></i> ' + esc(p.name) + '</span>'; }).join('') + ' '
+      ? rec.people.slice().sort(function(a, b){ return a.name.localeCompare(b.name); }).map(function(p){ return '<button type="button" class="rec-leg rec-leg-p" data-lq="' + esc(p.name) + '" title="Ukázať len smeny: ' + esc(p.name) + '"><i style="background:var(--swatch-' + recColor(p.id) + ');"></i> ' + esc(p.name) + '</button>'; }).join('') + ' '
       : '<span class="rec-leg"><i class="lg-primary"></i> hlavná</span><span class="rec-leg"><i class="lg-support"></i> podporná</span>';
     document.getElementById('recMoreBtn').hidden = !adm;
     document.getElementById('recBrushBtn').hidden = !recCanWrite();
@@ -6521,7 +6556,7 @@
     document.getElementById('recWeekLabel').textContent = recLabel();
     document.getElementById('recOnlyMine').checked = rec.onlyMine;
     document.getElementById('recOnlyTodo').checked = rec.onlyTodo;
-    recDrawTodo(); recDrawBrush();
+    recDrawTodo(); recDrawBrush(); recDrawSearch();
     document.querySelectorAll('#recMode .tab').forEach(function(b){ b.classList.toggle('active', b.dataset.mode === (rec.list ? 'list' : rec.mode)); });
     if(rec.enabled === null){ box.innerHTML = '<div class="agenda-empty">' + (rec.err ? esc(rec.err) : 'Načítavam smeny…') + '</div>'; return; }
     var first = dates[0], last = dates[dates.length - 1];
@@ -6538,7 +6573,7 @@
           ((recDay(date).closed || blocksOnDate(date).some(function(b){ return b.allDay; })) && !list.length ? (recDay(date).closed ? '<div class="rec-li closed">Zatvorené</div>' : '') : list.length ? list.map(function(s){
             return '<div class="rec-li' + (s.personId === me.id ? ' mine' : '') + (s.open ? ' open' : '') + (s.id === rec.flashId ? ' flash' : '') + '" data-id="' + esc(s.id) + '"><span class="rec-dot" style="' + (s.open ? 'background:#fff;' : 'background:var(--swatch-' + recTileColor(s) + ');') + '"></span><b>' + s.start + '–' + s.end + '</b><span>' + (s.open ? 'VOĽNÉ – obsadiť' : esc(s.personName)) + '</span>' +
               (s.tbc ? '<span class="rec-tag">? overiť</span>' : '') + (s.notes ? '<small>' + esc(s.notes) + '</small>' : '') + '</div>';
-          }).join('') : '<div class="rec-li none">' + (rec.onlyMine || rec.onlyTodo ? 'Nič nezodpovedá zvolenému filtru' : 'Nikto') + '</div>');
+          }).join('') : '<div class="rec-li none">' + (rec.onlyMine || rec.onlyTodo || rec.q ? 'Nič nezodpovedá zvolenému filtru' : 'Nikto') + '</div>');
       }).join('') + '</div><button type="button" class="btn agenda-step" data-step="1">Ďalší týždeň ›</button>';
       box.innerHTML = html;
       if(rec.follow){ rec.follow = false; var tgt = dates.indexOf(TODAY) >= 0 ? TODAY : dates[0]; setTimeout(function(){ recScrollTo(tgt, false); }, 0); }
@@ -6581,7 +6616,7 @@
         if(e <= a) return;
         bb += '<div class="rec-closed rec-blk" data-block-id="' + esc(b.id) + '" style="left:' + xOf(a) + 'px; width:' + (xOf(e) - xOf(a)) + 'px;" title="' + esc(b.label) + '">🚫 ' + esc(b.label) + '</div>';
       });
-      if(!rec.onlyMine && !rec.onlyTodo) recGaps(recShiftsOn(date), date).forEach(function(g){   // open shifts count as planned: they show themselves
+      if(!rec.onlyMine && !rec.onlyTodo && !rec.q) recGaps(recShiftsOn(date), date).forEach(function(g){   // open shifts count as planned: they show themselves
         var a = Math.max(g[0], lo), b = Math.min(g[1], hi);
         if(b > a) gaps += '<div class="rec-gap" style="left:' + xOf(a) + 'px; width:' + (xOf(b) - xOf(a)) + 'px;" title="Nikto nie je naplánovaný ' + recHM(g[0]) + '–' + recHM(g[1]) + '"></div>';
       });
@@ -6650,6 +6685,28 @@
   })();
   document.getElementById('recPatBtn').addEventListener('click', function(){ track('rec_pattern_open'); patOpen(); });
   document.getElementById('recOnlyMine').addEventListener('change', function(){ rec.onlyMine = this.checked; recDrawWeek(); });
+  (function(){
+    var inp = document.getElementById('recSearch'), t = null, used = false;
+    function setQ(v){ rec.q = normSearch(v); if(rec.q && !used){ used = true; track('rec_search'); } else if(!rec.q) used = false; clearTimeout(t); t = setTimeout(recDrawWeek, 150); }
+    inp.addEventListener('input', function(){ setQ(this.value); });
+    inp.addEventListener('keydown', function(e){ if(e.key === 'Escape'){ this.value = ''; setQ(''); this.blur(); e.stopPropagation(); } });
+    document.getElementById('recSearchPast').addEventListener('change', function(){ rec.qPast = this.checked; recDrawWeek(); });
+    document.getElementById('recSearchRes').addEventListener('click', function(e){
+      var row = e.target.closest('[data-rsid]'); if(!row) return;
+      var sh = rec.shifts.filter(function(x){ return x.id === row.dataset.rsid; })[0]; if(!sh) return;
+      if(e.target.closest('[data-rscal]')){ rec.anchor = sh.date; rec.flashId = sh.id; recDrawWeek(); if(rec.phone) setTimeout(function(){ recScrollTo(sh.date, true); }, 0); return; }
+      recOpenDialog(sh.id);
+    });
+    document.querySelector('#rec-week .stmt-note').addEventListener('click', function(e){
+      var b = e.target.closest('[data-lq]'); if(!b) return;
+      var same = normSearch(b.dataset.lq) === rec.q; inp.value = same ? '' : b.dataset.lq; setQ(inp.value); track('rec_legend_person');
+      if(!same) inp.scrollIntoView({block:'center', behavior:'smooth'});
+    });
+    document.addEventListener('keydown', function(e){
+      if(e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey || isTypingTarget(e.target) || anyOverlayOpen() || recView.hidden || document.getElementById('rec-week').hidden) return;
+      e.preventDefault(); inp.focus();
+    });
+  })();
   document.getElementById('recOnlyTodo').addEventListener('change', function(){ rec.onlyTodo = this.checked; recDrawWeek(); });
   document.getElementById('recAdd').addEventListener('click', function(){ var ds = recDates(); recOpenNew(ds.indexOf(TODAY) >= 0 ? TODAY : ds[0]); });
   document.getElementById('recSubtabs').addEventListener('click', function(e){
