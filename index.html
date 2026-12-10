@@ -682,6 +682,7 @@
   .nd{ display:inline-block; padding:1px 7px; border-radius:9px; font-weight:700; white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis; vertical-align:middle; }
   .nd.out{ background:var(--danger-soft); color:var(--danger); border:1px solid color-mix(in srgb, var(--danger) 40%, transparent); }
   .nd.maybe{ background:var(--warning-soft); color:var(--ink); border:1px solid color-mix(in srgb, var(--warning) 55%, transparent); font-weight:600; }
+  .nd.pend{ opacity:.55; }
   .nd.hol{ background:var(--surface-2); color:var(--ink-dim); font-weight:600; border:1px solid var(--border-soft); }
   .rec-li.ndrow{ flex-wrap:wrap; gap:4px 6px; padding-top:6px; padding-bottom:6px; }
   .rec-tm-list{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; flex:1 1 0; min-width:0; }
@@ -689,6 +690,9 @@
   .rec-tm{ border:1.5px solid var(--danger); background:var(--surface); color:var(--danger); border-radius:8px; padding:3px 9px; font:inherit; font-size:12.5px; cursor:pointer; }
   .rec-tm.t{ color:var(--ink); border-color:var(--warning); }
   .rec-tm b{ font-weight:800; }
+  .rec-tm-more{ border:none; background:none; color:var(--ink-dim); font:inherit; font-size:12.5px; font-weight:600; text-decoration:underline; cursor:pointer; padding:3px 4px; }
+  .rec-tm-ok{ font-weight:600; color:var(--ink-dim); }
+  .rec-todo.ok{ border-color:var(--border); background:var(--surface-2); }
   .nd-row{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; padding:7px 0; border-top:1px solid var(--border-soft); }
   .nd-row:first-child{ border-top:none; }
   .nd-row .nd-name{ flex:1 1 120px; font-weight:700; font-size:13px; }
@@ -1426,7 +1430,7 @@
     </div>
     <div class="modal-foot">
       <div style="display:flex; gap:6px;" id="shiftEditActions"></div>
-      <button class="btn btn-primary" id="shiftSave" type="button">Uložiť</button>
+      <div class="foot-main"><button class="btn foot-close" id="shiftCancel" type="button">Zrušiť</button><button class="btn btn-primary" id="shiftSave" type="button">Uložiť</button></div>
     </div>
   </div>
 </div>
@@ -4749,7 +4753,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-12-12-launch-77', serverBuild = '?';
+  var PAGE_BUILD = '2026-12-12-launch-79', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
@@ -4984,7 +4988,7 @@
     flushSync();
   });
   var discarding = false;
-  window.addEventListener('beforeunload', function(e){ if(!discarding && (inflight || buildChanges())){ e.preventDefault(); e.returnValue = ''; } });
+  window.addEventListener('beforeunload', function(e){ if(!discarding && (inflight || buildChanges() || (typeof recNotesQ !== 'undefined' && recNotesQ.length))){ e.preventDefault(); e.returnValue = ''; } });
   // Is something really on its way to the server (or waiting to be)? If not, "unsaved changes" is a leftover the page can offer to drop,
   // so a refresh is never a dead end.
   function savingNow(){ return fetchBusy || !!syncTimer || !!debounceTimer || !!unsure || !!pendingReq || reconciling; }
@@ -6031,7 +6035,7 @@
   var REC_PCOLORS = ['blue','green','purple','teal','yellow','indigo','brown','cyan','slate','lime','orange','pink'];   // "Farba podľa osoby" (no red: red = open)
   var rec = {enabled:null, shifts:[], people:[], roster:[], covFrom:'', covTo:'', busy:false, again:null, err:'', hours:null, hoursTab:true, sub:'week', mode:'week', anchor:TODAY, follow:true, onlyMine:false, onlyTodo:false, inflight:0, flashId:'', pattern:[], patternTab:true, brushOn:false, brushPid:'', loadedAt:0, landed:false, pending:null, phone:isPhoneList(), list:false};
   try{ rec.list = localStorage.getItem('rozpis_rec_list') === '1'; rec.phone = isPhoneList() || rec.list; }catch(e){}
-  rec.dayNotes = []; rec.dayNotesTab = null; rec.deskMonth = ''; rec.byPerson = false;
+  rec.dayNotes = []; rec.dayNotesTab = null; rec.deskMonth = ''; rec.byPerson = false; rec.todoAll = false;
   try{ rec.byPerson = localStorage.getItem('rozpis_rec_byp') === '1'; }catch(e){}
   var recTabBtn = document.getElementById('recTabBtn'), recView = document.getElementById('view-reception');
   var shiftOverlay = document.getElementById('shiftOverlay'), shEditing = null, shDown = false;
@@ -6063,24 +6067,48 @@
     if(!d || !d.from || !d.to || !d.dayNotes) return;
     rec.dayNotes = rec.dayNotes.filter(function(n){ return n.date < d.from || n.date > d.to; }).concat(d.dayNotes);
     if(d.dayNotesTab !== undefined) rec.dayNotesTab = d.dayNotesTab;
+    recNotesQ.forEach(function(j){ recNotesApply(j.items); });   // saves still on their way stay on screen
   }
   function recNotesHtml(date){
     var hol = ''; try{ hol = recHolidays(Number(date.slice(0, 4)))[date] || ''; }catch(e){}
     return (hol ? '<span class="nd hol">' + esc(hol) + '</span>' : '') + recNotesOn(date).map(function(n){
-      return '<span class="nd ' + n.kind + '" title="' + esc(n.personName + ': ' + recAwayTxt(n)) + '">' + (n.kind === 'out' ? '✕ ' : '? ') + esc(n.personName) + (n.kind === 'maybe' && n.note ? ' – ' + esc(n.note) : '') + '</span>';
+      return '<span class="nd ' + n.kind + (n._pend ? ' pend' : '') + '" title="' + esc(n.personName + ': ' + recAwayTxt(n)) + '">' + (n.kind === 'out' ? '✕ ' : '? ') + esc(n.personName) + (n.kind === 'maybe' && n.note ? ' – ' + esc(n.note) : '') + '</span>';
     }).join('');
   }
   function recNoteCan(date){ return recCanWrite() && (recIsAdmin() || (date >= TODAY && rec.people.some(function(p){ return p.id === me.id; }))); }
-  // items: [{date, personId, kind, note}] (kind '' = remove); done(ok)
+  // items: [{date, personId, kind, note}] (kind '' = remove); done(ok) is called at once.
+  // Saved like shifts: the screen changes at once and the server gets it in the background, one save after another.
+  // If the server refuses (or the connection fails), the change is taken back and a message says why.
+  var recNotesQ = [], recNotesBusy = false;
+  function recNotesApply(items){
+    items.forEach(function(x){
+      rec.dayNotes = rec.dayNotes.filter(function(n){ return !(n.date === x.date && n.personId === x.personId); });
+      if(x.kind) rec.dayNotes.push({id:'tmp', date:x.date, personId:x.personId, personName:x.personId ? recPersonName(x.personId) : '', kind:x.kind, note:x.note || '', _pend:true});
+    });
+  }
+  function recNotesRedraw(){ recDrawWeek(); if(!document.getElementById('rec-report').hidden) recDrawReport(); }
   function recNotesSave(items, done){
-    var ds = items.map(function(x){ return x.date; }).sort();
+    var keys = {}; items.forEach(function(x){ keys[x.date + '|' + x.personId] = 1; });
+    var before = rec.dayNotes.filter(function(n){ return keys[n.date + '|' + n.personId]; });   // what to put back on a refusal
+    recNotesQ.push({items:items, keys:keys, before:before});
+    recNotesApply(items); recNotesRedraw();
     track('rec_daynote_save');
-    safePost({op:'daynotesave', items:items, from:ds[0], to:ds[ds.length - 1]}).then(function(d){
-      if(d && d.error === 'outdated'){ if(done) done(false); return; }
-      if(isAuthError(d)) return leave('Prihlásenie vypršalo. Prihláste sa znova.');
-      if(d && d.ok){ recNotesTake(d); recDrawWeek(); if(!document.getElementById('rec-report').hidden) recDrawReport(); if(done) done(true); return; }
-      toast(!d || d.error === 'network' || d.error === 'server' ? 'Spojenie zlyhalo — skús Uložiť znova.' : d.error === 'bad_op' ? 'Server ešte nepozná poznámky k dňom — treba nahrať novú verziu servera.' : (d.message || 'Nepodarilo sa uložiť.'), 6000);
-      if(done) done(false);
+    if(done) done(true);
+    recNotesNext();
+  }
+  function recNotesNext(){
+    if(recNotesBusy || !recNotesQ.length) return;
+    var job = recNotesQ[0], ds = job.items.map(function(x){ return x.date; }).sort();
+    recNotesBusy = true;
+    safePost({op:'daynotesave', items:job.items, from:ds[0], to:ds[ds.length - 1]}).then(function(d){
+      recNotesBusy = false; recNotesQ.shift();
+      if(isAuthError(d)){ recNotesQ = []; return leave('Prihlásenie vypršalo. Prihláste sa znova.'); }
+      if(d && d.ok){ recNotesTake(d); recNotesRedraw(); recNotesNext(); return; }
+      rec.dayNotes = rec.dayNotes.filter(function(n){ return !job.keys[n.date + '|' + n.personId]; }).concat(job.before);
+      recNotesQ.forEach(function(j){ recNotesApply(j.items); });
+      recNotesRedraw();
+      if(!(d && d.error === 'outdated')) toast((!d || d.error === 'network' || d.error === 'server' ? 'Spojenie zlyhalo' : d.error === 'bad_op' ? 'Server ešte nepozná poznámky k dňom (treba nahrať novú verziu servera)' : (d.message || 'Nepodarilo sa uložiť')) + ' — „Kto nemôže“ sa neuložilo, zadaj to znova.', 7000);
+      recNotesNext();
     });
   }
   function recN(n, w){ return n + ' ' + (n === 1 ? w[0] : (n < 5 ? w[1] : w[2])); }
@@ -6230,27 +6258,35 @@
     var box = document.getElementById('recTodo'), td = recTodo();
     if(rec.enabled === null || (!td.open.length && !td.tbc.length)){ box.hidden = true; box.innerHTML = ''; box.classList.remove('float'); document.getElementById('recTodoWrap').style.minHeight = ''; return; }
     box.hidden = false; box.className = 'rec-todo' + (td.open.length ? '' : ' tbc-only');
-    var ms = recTodoMonths();
-    box.innerHTML = '<span class="rec-tm-list">' + (td.open.length ? '⚠ ' : '') + ms.order.map(function(k){
+    var ms = recTodoMonths(), cur = rec.anchor.slice(0, 7), others = ms.order.filter(function(k){ return k !== cur; });
+    var show = rec.todoAll ? ms.order : ms.order.filter(function(k){ return k === cur; });
+    var so = show.some(function(k){ return ms.bym[k].o; }), st = show.some(function(k){ return ms.bym[k].t; });
+    box.className = 'rec-todo' + (so ? '' : st ? ' tbc-only' : ' ok');
+    var more = others.length ? '<button type="button" class="rec-tm-more" data-tmall="1" title="' + (rec.todoAll ? 'Ukázať len mesiac, ktorý je zobrazený' : 'Ukázať voľné a na potvrdenie aj v ďalších mesiacoch') + '">' +
+      (rec.todoAll ? 'Len tento mesiac ▴' : (show.length ? '+ ' : '') + 'ďalšie mesiace (' + others.length + ') ▾') + '</button>' : '';
+    box.innerHTML = '<span class="rec-tm-list">' + (so ? '⚠ ' : '') + (!show.length ? '<span class="rec-tm-ok">' + esc(recMonthName(cur)) + ': všetko obsadené a potvrdené ✓</span>' : '') + show.map(function(k){
         var x = ms.bym[k];
         return '<button type="button" class="rec-tm' + (x.o ? '' : ' t') + '" data-tm="' + k + '" title="Prejsť na prvú v tomto mesiaci"><b>' + esc(recMonthName(k)) + ':</b> ' +
           (x.o ? recN(x.o, ['voľná', 'voľné', 'voľných']) : '') + (x.o && x.t ? ' · ' : '') + (x.t ? x.t + ' na potvrdenie' : '') + '</button>';
-      }).join('') + '</span>' +
+      }).join('') + more + '</span>' +
       '<span class="rec-todo-nav"><button type="button" class="btn btn-sm" data-todo="-1" title="Predošlá" aria-label="Predošlá">‹</button><button type="button" class="btn btn-sm" data-todo="1" title="Ďalšia" aria-label="Ďalšia">›</button></span>';
     recFloat();
   }
   // When the bar has scrolled out of sight (you are down in the calendar), it floats at the bottom of the screen instead
   function recFloat(){
     var box = document.getElementById('recTodo'), wrap = document.getElementById('recTodoWrap'); if(!box || !wrap) return;
-    if(recView.hidden || rec.sub !== 'week' || box.hidden){ box.classList.remove('float'); wrap.style.minHeight = ''; return; }
+    var pad = document.getElementById('rec-week');
+    if(recView.hidden || rec.sub !== 'week' || box.hidden){ box.classList.remove('float'); wrap.style.minHeight = ''; pad.style.paddingBottom = ''; return; }
     var fl = box.classList.contains('float');
     if(!fl) wrap.style.minHeight = box.offsetHeight + 'px';   // the place stays reserved, so the page does not jump
     var gone = wrap.getBoundingClientRect().bottom < 0;
     if(gone !== fl) box.classList.toggle('float', gone);
+    pad.style.paddingBottom = (box.offsetHeight + 24) + 'px';   // room under the page for the floating bar: it must not cover the legend / "Ako to funguje"
   }
   window.addEventListener('scroll', recFloat, {passive:true});
   // ‹ › walk through everything that needs attention (open and unclear ones together, by date) and go round at the ends
   document.getElementById('recTodo').addEventListener('click', function(e){
+    if(e.target.closest('[data-tmall]')){ rec.todoAll = !rec.todoAll; track('rec_todo_all_' + (rec.todoAll ? 'on' : 'off')); recDrawTodo(); return; }
     var tm = e.target.closest('[data-tm]');
     if(tm){
       var mx = recTodoMonths().bym[tm.dataset.tm]; if(!mx) return;
@@ -6661,6 +6697,7 @@
     shEditing = null;
     var f = shRefs(), locked = false;
     document.getElementById('shiftTitle').textContent = 'Nová smena'; document.getElementById('shiftMeta').hidden = true;
+    document.getElementById('shiftCancel').textContent = 'Zrušiť';
     shFillPeople(locked ? me.id : (rec.people.some(function(p){ return p.id === me.id; }) ? me.id : rec.people[0].id), locked);
     f.date.value = date || TODAY; f.start.value = start || '07:00';
     var end = Math.min(toMin(f.start.value) + 7 * 60, 22 * 60); f.end.value = recHM(Math.max(end, toMin(f.start.value) + 60));
@@ -6673,6 +6710,7 @@
     shEditing = sh;
     var f = shRefs(), canEdit = recCanEdit(sh);
     document.getElementById('shiftTitle').textContent = canEdit ? 'Upraviť smenu' : 'Smena';
+    document.getElementById('shiftCancel').textContent = 'Zavrieť';   // "Zrušiť" here could be read as cancelling the shift
     var meta = document.getElementById('shiftMeta'); meta.hidden = false;
     meta.textContent = (sh.createdBy ? 'Zapísal(a) ' + sh.createdBy : '') + (sh.lastEditedBy && sh.lastEditedBy !== sh.createdBy ? ' · upravil(a) ' + sh.lastEditedBy : '') + (recEnded(sh) ? ' · skončená' : '');
     shFillPeople(sh.personId, false);
@@ -6699,6 +6737,7 @@
   }
   function closeShift(){ shiftOverlay.hidden = true; shEditing = null; }
   document.getElementById('shiftClose').addEventListener('click', closeShift);
+  document.getElementById('shiftCancel').addEventListener('click', closeShift);
   shiftOverlay.addEventListener('mousedown', function(e){ shDown = (e.target === shiftOverlay); });
   shiftOverlay.addEventListener('touchstart', function(e){ shDown = (e.target === shiftOverlay); }, {passive:true});
   shiftOverlay.addEventListener('click', function(e){ var d = shDown; shDown = false; if(e.target === shiftOverlay && d) closeShift(); });
