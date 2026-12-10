@@ -697,6 +697,17 @@
   .rec-tm{ border:1.5px solid var(--danger); background:var(--surface); color:var(--danger); border-radius:8px; padding:3px 9px; font:inherit; font-size:12.5px; cursor:pointer; }
   .rec-tm.t{ color:var(--ink); border-color:var(--warning); }
   .rec-tm b{ font-weight:800; }
+  .desk-color{ display:inline-flex; align-items:center; gap:6px; margin-top:5px; border:1px solid var(--border); background:var(--surface); color:var(--ink-dim); border-radius:8px; padding:3px 8px; font:inherit; font-size:11.5px; font-weight:600; cursor:pointer; }
+  .desk-color i{ width:14px; height:14px; border-radius:4px; display:inline-block; }
+  .desk-color:disabled{ cursor:default; opacity:.8; }
+  .dc-pop{ position:fixed; z-index:1200; width:286px; background:var(--surface); border:1px solid var(--border); border-radius:12px; box-shadow:var(--shadow); padding:10px; }
+  .dc-h{ font-size:12.5px; margin-bottom:8px; }
+  .dc-grid{ display:grid; grid-template-columns:repeat(4, 1fr); gap:6px; margin-bottom:8px; }
+  .dc-sw{ position:relative; height:46px; border:2px solid transparent; border-radius:8px; cursor:pointer; padding:2px 3px; display:flex; flex-direction:column; align-items:center; justify-content:center; font:inherit; overflow:hidden; }
+  .dc-sw.on{ border-color:var(--ink); box-shadow:0 0 0 2px var(--surface) inset; }
+  .dc-sw b{ font-size:15px; line-height:1; }
+  .dc-sw small{ font-size:9.5px; font-weight:700; line-height:1.1; max-width:100%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+  .dc-note{ font-size:10.5px; color:var(--ink-faint); margin-top:6px; }
   .rec-tm-more{ border:none; background:none; color:var(--ink-dim); font:inherit; font-size:12.5px; font-weight:600; text-decoration:underline; cursor:pointer; padding:3px 4px; }
   .rec-tm-ok{ font-weight:600; color:var(--ink-dim); }
   .rec-todo.ok{ border-color:var(--border); background:var(--surface-2); }
@@ -3698,7 +3709,8 @@
           '</div>' : '';
       var canDesk = !t.hidden && !READ_ONLY && isAdminOrOwnerRole() && (isOwnerRole() || t.role!=='owner' || t.id===currentTrainerId), deskOn = !!t.reception;
       var deskCell = '<label class="check-field" style="font-size:12.5px; font-weight:600;"><input type="checkbox" class="desk-on" data-id="'+t.id+'"'+(deskOn?' checked':'')+(canDesk?'':' disabled')+'> Na recepcii</label>'+
-        ((deskOn && t.role==='trainer') ? '<label class="check-field" style="font-size:11.5px; font-weight:500; margin-top:4px;"><input type="checkbox" class="desk-also" data-id="'+t.id+'"'+(t.reception==='yes'?' checked':'')+(canDesk?'':' disabled')+'> aj tréner</label>' : '');
+        ((deskOn && t.role==='trainer') ? '<label class="check-field" style="font-size:11.5px; font-weight:500; margin-top:4px;"><input type="checkbox" class="desk-also" data-id="'+t.id+'"'+(t.reception==='yes'?' checked':'')+(canDesk?'':' disabled')+'> aj tréner</label>' : '') +
+        (deskOn ? '<button type="button" class="desk-color" data-id="'+t.id+'"'+(canDesk?'':' disabled')+' title="Farba na recepcii (pri „Farba podľa osoby“)"><i style="background:var(--swatch-'+recColor(t.id)+');"></i>'+(recOwnColor(t.id)?'Farba':'Farba (auto)')+'</button>' : '');
       var roleCell = '<select class="team-role-select" data-id="'+t.id+'" style="border:1px solid var(--border); background:var(--surface); color:var(--ink); border-radius:8px; padding:6px 9px; font-size:13px;">'+roleOptions+'</select>'+changedNote+flagsCell;
       var actionCell = t.hidden
         ? '<button class="btn btn-sm restore-trainer" data-id="'+t.id+'">Obnoviť</button>'
@@ -3720,6 +3732,9 @@
       '</tr>';
     }).join('');
 
+    body.querySelectorAll('.desk-color').forEach(function(b){
+      b.addEventListener('click', function(e){ e.stopPropagation(); if(!isAdminOrOwnerRole() || READ_ONLY) return; if(dcPop){ dcClose(); return; } dcOpen(b.dataset.id, b); });
+    });
     body.querySelectorAll('.desk-on, .desk-also').forEach(function(cb){
       cb.addEventListener('change', function(){
         var t = trainerById(cb.dataset.id); if(!t || !isAdminOrOwnerRole()) return;
@@ -4786,7 +4801,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-12-12-launch-82', serverBuild = '?';
+  var PAGE_BUILD = '2026-12-12-launch-83', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
@@ -5623,7 +5638,7 @@
     if(recCanOpen()) S.push(['Recepcia', false,
       '<p>Záložka <b>Recepcia</b> je rozpis <b>smien na recepcii</b> (nie tréningov). <b>Rozpis</b> ukazuje týždeň: stĺpec je deň, farebný pás je smena jedného človeka, vaše smeny majú hrubý tmavý rámik. Kalendár je len taký široký, aby sa do najkratšej smeny zmestilo meno a čas; vpravo pri každom dni je stĺpec <b>Kto nemôže</b>. Na širokej obrazovke môžete voľbou <b>Zoznam</b> (vedľa Deň / Týždeň / Mesiac) prepnúť na úzky zoznam dní (ako v telefóne); voľba sa zapamätá v tomto prehliadači.</p>' +
       '<p>Smenu pridáte tlačidlom <b>+ Nová smena</b> alebo kliknutím na prázdne miesto v stĺpci dňa; zadáte <b>Od</b> a <b>Do</b>. <b>Viac ▾ → Vytvoriť mesiac</b> (admin / majiteľ) vytvorí smeny na celý mesiac z <b>typického týždňa</b>: v ňom raz nastavíte obvyklé smeny každého dňa a obvyklého človeka (bez mena = voľná smena). Pred vytvorením ukáže, koľko smien vznikne; dni, keď je zatvorené, preskočí a už existujúce smeny nezmení. Voľné smeny potom rýchlo obsadíte tlačidlom <b>🖌 Priraďovať</b>: vyberiete osobu a klikáte na voľné smeny. <b>Opakovať každý týždeň do</b> vytvorí rovnakú smenu v ďalších týždňoch až po zvolený dátum (najviac 52 týždňov); pod poľom vidíte, koľko smien vznikne. Smeny jedného opakovania patria k sebe: pri úprave alebo mazaní si zvolíte <b>len túto smenu</b>, alebo <b>túto a všetky ďalšie</b> (skoršie sa nezmenia; ukáže sa presne, ktoré to sú). Pri „všetky ďalšie“ sa prenesie len to, čo ste zmenili — ak má niektorá z ďalších smien napríklad inú osobu a vy zmeníte len čas, osoba ostane. ' + 'Smeny môže meniť každý, kto pracuje na recepcii — aj cudziu, do konca dňa smeny (každá zmena sa zapíše do histórie).' + (admin ? ' Smenu z minulých dní môže opraviť len admin alebo majiteľ (oprava odpracovaných hodín).' : ' Smenu z minulých dní opraví admin alebo majiteľ.') + ' Dve smeny tej istej osoby sa v rovnakom čase nedajú.</p>' +
-      '<p><b>Typ smeny</b> (hlavná / podporná) určuje základnú farbu: hlavná je ružová a je navrchu, podporná je oranžová a je pod ňou. Voľbou <b>Farba podľa osoby</b> má namiesto toho každý človek vlastnú farbu (legenda je pod kalendárom; zapamätá sa v tomto prehliadači). Pri každej smene si môžete zvoliť aj vlastnú <b>farbu</b>; <b>Automaticky</b> ukazuje farbu, ktorá by sa použila. <b>Voľná</b> smena (bez mena, celá červená) čaká na obsadenie: klepnite na ňu a zvoľte <b>Zapísať sa na túto smenu</b>. Hore sa ukazuje, koľko voľných smien a smien na potvrdenie ešte je, <b>po mesiacoch</b> (klik na mesiac vás prenesie k prvej z nich); šípky <b>‹ ›</b> vás k nim prenesú (keď lištu odrolujete z dohľadu, zostane plávať dole na obrazovke). <b>Na potvrdenie</b> (oranžový rámik) znamená, že niečo v smene je nejasné a treba to overiť; po overení v smene zrušte začiarknutie.</p>' +
+      '<p><b>Typ smeny</b> (hlavná / podporná) určuje základnú farbu: hlavná je ružová a je navrchu, podporná je oranžová a je pod ňou. Voľbou <b>Farba podľa osoby</b> má namiesto toho každý človek vlastnú farbu (legenda je pod kalendárom; voľba sa zapamätá v tomto prehliadači). Farbu človeka vyberie admin v záložke <b>Tím</b> tlačidlom <b>Farba</b> pod „Na recepcii“ (vidí tam, kto ktorú farbu už má); kto ju nemá vybranú, dostane automatickú. Pri každej smene si môžete zvoliť aj vlastnú <b>farbu</b>; <b>Automaticky</b> ukazuje farbu, ktorá by sa použila. <b>Voľná</b> smena (bez mena, celá červená) čaká na obsadenie: klepnite na ňu a zvoľte <b>Zapísať sa na túto smenu</b>. Hore sa ukazuje, koľko voľných smien a smien na potvrdenie ešte je, <b>po mesiacoch</b> (klik na mesiac vás prenesie k prvej z nich); šípky <b>‹ ›</b> vás k nim prenesú (keď lištu odrolujete z dohľadu, zostane plávať dole na obrazovke). <b>Na potvrdenie</b> (oranžový rámik) znamená, že niečo v smene je nejasné a treba to overiť; po overení v smene zrušte začiarknutie.</p>' +
       '<p><b>Kto nemôže</b>: vpravo pri každom dni je, kto v ten deň nemôže (✕, červené) alebo možno môže (?, s poznámkou, napr. „do 16:00“). Klik na toto miesto otvorí zoznam na ten deň. Tlačidlom <b>📅 Kedy nemôžem</b> si každý v mesačnom kalendári naklikne svoje dni naraz (1× nemôžem, 2× možno, 3× zrušiť); admin tam vyberie aj inú osobu. Keď niekoho zapíšete na deň, keď nemôže, stránka upozorní; <b>Vytvoriť mesiac</b> mu v ten deň smenu nedá (ostane voľná).</p>' +
       '<p><b>Výkaz</b> je mesačný prehľad odpracovaných hodín na recepcii (počítajú sa len skončené smeny), s CSV a tlačou/PDF. Hore je súhrn: hodiny v pracovné dni a osobitne hodiny cez víkendy a sviatky (podľa zákona o sviatkoch; Veľká noc sa počíta sama). Pod ním sú podrobnosti na kontrolu; hodiny sú rozdelené na pracovné dni, víkendy a sviatky. Admin/majiteľ môže pri dni zmeniť, ako sa počíta (pracovný deň / víkend / sviatok); zmena sa uloží na server a platí pre všetkých. Admin vidí aj <b>Všetci – prehľad hodín</b>: hodiny každého v mesiaci v jednej tabuľke (aj CSV). Ak ste aj tréner, uvidíte pod ním aj hodiny z tréningov.</p>' +
       (admin ? '<p><b>Kto je na recepcii</b>: <b>Áno</b> = osoba môže mať smeny (ak je tréner, ostáva ním), <b>Iba recepcia</b> = osoba nie je tréner (nedá sa priradiť na tréning, tréningy len vidí).</p>' : '')]);
@@ -6080,10 +6095,57 @@
   function recEnded(sh){ return new Date(sh.date + 'T' + sh.end + ':00') <= new Date(); }
   function recLocked(sh){ return sh.date < TODAY; }   // a shift can be changed until the end of its own day; later only recepcia / owner
   function recCanEdit(sh){ return recCanWrite() && (recIsAdmin() || !recLocked(sh)); }   // anybody on the desk may change an unfinished shift (also somebody else's); a finished one only recepcia / owner
+  // a person's colour with "Farba podľa osoby": the one chosen in Tím (Team column deskColor), else worked out from the person's own id,
+  // so it does not change when somebody else joins or leaves the desk
+  function recOwnColor(pid){
+    var t = trainerById(pid), c = t && t.deskColor;
+    if(!c){ var p = rec.people.filter(function(x){ return x.id === pid; })[0] || rec.roster.filter(function(x){ return x.id === pid; })[0]; c = p && p.color; }
+    return REC_PCOLORS.indexOf(c) >= 0 ? c : '';
+  }
   function recColor(pid){
-    var ids = rec.people.map(function(p){ return p.id; }).sort(), at = ids.indexOf(pid);
-    if(at >= 0) return REC_PCOLORS[at % REC_PCOLORS.length];
-    var h = 0, s = String(pid); for(var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return REC_PCOLORS[h % REC_PCOLORS.length];   // somebody no longer on the desk
+    var own = recOwnColor(pid); if(own) return own;
+    var h = 0, s = String(pid); for(var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return REC_PCOLORS[h % REC_PCOLORS.length];
+  }
+  // ---- Tím: choosing a person's colour (a small panel next to "Na recepcii") ----
+  var dcPop = null;
+  function dcClose(){ if(dcPop){ dcPop.remove(); dcPop = null; } }
+  function dcDesk(){ return trainers.filter(function(x){ return x.reception && !x.hidden && x.status === 'active'; }); }
+  function dcOpen(id, anchor){
+    dcClose();
+    var t = trainerById(id); if(!t) return;
+    var own = recOwnColor(id), used = {};
+    dcDesk().forEach(function(x){ if(x.id === id) return; var c = recColor(x.id); (used[c] = used[c] || []).push(x.name + (recOwnColor(x.id) ? '' : ' (auto)')); });
+    dcPop = document.createElement('div'); dcPop.className = 'dc-pop';
+    dcPop.innerHTML = '<div class="dc-h">Farba na recepcii · <b>' + esc(t.name) + '</b></div><div class="dc-grid">' + REC_PCOLORS.map(function(c){
+        var u = used[c] || [];
+        return '<button type="button" class="dc-sw' + (own === c ? ' on' : '') + '" data-c="' + c + '" style="background:var(--swatch-' + c + '); color:var(--swatch-' + c + '-ink);" title="' + esc(u.length ? 'Už má: ' + u.join(', ') : 'Nikto iný túto farbu nemá') + '">' +
+          (own === c ? '<b>✓</b>' : '') + (u.length ? '<small>' + esc(u.map(function(n){ return n.replace(' (auto)', ''); }).join(', ')) + '</small>' : '') + '</button>';
+      }).join('') + '</div>' +
+      '<button type="button" class="btn btn-sm dc-auto' + (own ? '' : ' btn-primary') + '" data-c="">Automaticky' + (own ? '' : ' ✓') + '</button>' +
+      '<div class="dc-note">V štvorčeku je, kto už farbu má. Farba sa použije, keď je v Recepcii zapnuté „Farba podľa osoby“.</div>';
+    document.body.appendChild(dcPop);
+    var r = anchor.getBoundingClientRect(), w = dcPop.offsetWidth, h = dcPop.offsetHeight;
+    dcPop.style.left = Math.max(8, Math.min(window.innerWidth - w - 8, r.left)) + 'px';
+    dcPop.style.top = (r.bottom + h + 8 < window.innerHeight ? r.bottom + 6 : Math.max(8, r.top - h - 6)) + 'px';
+    dcPop.addEventListener('click', function(e){ var b = e.target.closest('[data-c]'); if(!b) return; var c = b.dataset.c; dcClose(); if(c !== own) dcSet(id, c); });
+  }
+  document.addEventListener('mousedown', function(e){ if(dcPop && !dcPop.contains(e.target) && !e.target.closest('.desk-color')) dcClose(); });
+  document.addEventListener('keydown', function(e){ if(e.key === 'Escape') dcClose(); });
+  window.addEventListener('scroll', dcClose, {passive:true});
+  function dcApply(id, c){
+    var t = trainerById(id); if(t) t.deskColor = c;
+    rec.people.concat(rec.roster).forEach(function(x){ if(x.id === id) x.color = c; });
+    renderTeam(); if(!recView.hidden) recDrawWeek();
+  }
+  function dcSet(id, c){
+    var was = recOwnColor(id); dcApply(id, c); track('desk_color');
+    safePost({op:'deskcolor', personId:id, color:c}).then(function(d){
+      if(d && d.error === 'outdated') return;
+      if(isAuthError(d)) return leave('Prihlásenie vypršalo. Prihláste sa znova.');
+      if(d && d.ok){ toast('Farba uložená ✓'); return; }
+      dcApply(id, was);
+      toast(!d || d.error === 'network' || d.error === 'server' ? 'Spojenie zlyhalo — farba sa neuložila.' : d.error === 'bad_op' ? 'Server ešte nepozná farby osôb — treba nahrať novú verziu servera.' : (d.message || 'Farbu sa nepodarilo uložiť.'), 6000);
+    });
   }
   // a tile's colour: by kind of shift (main = pink, support = orange) or, with "Farba podľa osoby", by person
   function recAutoColor(kind){ return kind === 'support' ? 'orange' : 'pink'; }
