@@ -675,6 +675,11 @@
   .rec-wrap .cal-rows{ min-width:0; }
   .rec-notes{ flex:0 0 var(--notes-w, 220px); width:var(--notes-w, 220px); padding:4px 8px; border-left:1px solid var(--border-soft); font-size:12.5px; line-height:1.3; display:flex; flex-wrap:wrap; align-content:center; align-items:center; gap:3px 5px; cursor:pointer; background:var(--surface); }
   .hrow.day-alt .rec-notes{ background-color:color-mix(in srgb, var(--accent) 17%, var(--surface)); }
+  /* the notes column stands apart from the calendar: a gap, its own tint and a firm edge */
+  .rec-wrap .rec-notes{ margin-left:var(--notes-gap, 14px); border-left:3px solid var(--border); background-color:color-mix(in srgb, var(--warning) 7%, var(--surface)); }
+  .rec-wrap .hrow.day-alt .rec-notes{ background-color:color-mix(in srgb, var(--warning) 10%, color-mix(in srgb, var(--accent) 12%, var(--surface))); }
+  .rec-wrap .hrow-body{ border-right:1px solid var(--border); }
+  .rec-wrap .rec-ruler .rec-notes{ background-color:color-mix(in srgb, var(--warning) 12%, var(--surface)); color:var(--ink); text-transform:uppercase; letter-spacing:.04em; }
   .rec-notes:not(.ro):hover{ box-shadow:inset 0 0 0 2px var(--border); }
   .rec-notes.ro{ cursor:default; }
   .rec-ruler .rec-notes{ font-weight:700; font-size:11px; color:var(--ink-dim); cursor:default; box-shadow:none !important; }
@@ -4780,7 +4785,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-12-12-launch-80', serverBuild = '?';
+  var PAGE_BUILD = '2026-12-12-launch-81', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
@@ -6484,8 +6489,8 @@
     dates.forEach(function(d){ recVisible(d).forEach(function(s){ lo = Math.min(lo, Math.floor(toMin(s.start) / 60) * 60); hi = Math.max(hi, Math.ceil(toMin(s.end) / 60) * 60); }); });
     lo = Math.max(lo, REC_OPEN); hi = REC_CLOSE; if(hi - lo < 120) lo = REC_OPEN;
     recW = box.clientWidth;
-    var hours = (hi - lo) / 60, full = Math.max(460, (box.clientWidth || 900) - REC_LABEL - 2), NOTES_MIN = 120, NOTES_MAX = 340;
-    var pxh = Math.min(recFitPxh(), (full - NOTES_MIN) / hours), bodyW = Math.floor(hours * pxh), notesW = Math.max(NOTES_MIN, Math.min(NOTES_MAX, full - bodyW));
+    var hours = (hi - lo) / 60, REC_NGAP = 14, full = Math.max(460, (box.clientWidth || 900) - REC_LABEL - 2), NOTES_MIN = 120, NOTES_MAX = 340;
+    var pxh = Math.min(recFitPxh(), (full - NOTES_MIN - REC_NGAP) / hours), bodyW = Math.floor(hours * pxh), notesW = Math.max(NOTES_MIN, Math.min(NOTES_MAX, full - bodyW - REC_NGAP));
     function xOf(min){ return (min - lo) / 60 * pxh; }
     var nm = new Date().getHours() * 60 + new Date().getMinutes();
     var ruler = '<div class="hrow hrow-ruler rec-ruler"><div class="hrow-label"></div><div class="hrow-body">';
@@ -6532,7 +6537,7 @@
         '<div class="hrow-body" data-date="' + date + '" style="height:' + (pk.lanes * REC_LANE + REC_PAD) + 'px;">' + shut + bb + gaps + tiles + now + '</div>' +
         '<div class="rec-notes' + (recNoteCan(date) ? '' : ' ro') + '" data-nd="' + date + '">' + recNotesHtml(date) + (recNoteCan(date) ? '<span class="nd-add">+ kto nemôže</span>' : '') + '</div></div>';
     }).join('');
-    box.innerHTML = '<div class="cal-grid-wrap rec-wrap" id="recWrap" style="display:flex; --hour-px:' + pxh + 'px; --body-w:' + bodyW + 'px; --rows-w:' + (bodyW + REC_LABEL + notesW) + 'px; --notes-w:' + notesW + 'px; --grid-off:' + (((60 - (lo % 60)) % 60) / 60 * pxh) + 'px;"><div class="cal-scroll" id="recScroll" style="overflow:visible;"><div class="cal-rows">' + ruler + rows + '</div></div></div>';
+    box.innerHTML = '<div class="cal-grid-wrap rec-wrap" id="recWrap" style="display:flex; --hour-px:' + pxh + 'px; --body-w:' + bodyW + 'px; --rows-w:' + (bodyW + REC_LABEL + REC_NGAP + notesW) + 'px; --notes-w:' + notesW + 'px; --notes-gap:' + REC_NGAP + 'px; --grid-off:' + (((60 - (lo % 60)) % 60) / 60 * pxh) + 'px;"><div class="cal-scroll" id="recScroll" style="overflow:visible;"><div class="cal-rows">' + ruler + rows + '</div></div></div>';
     var sc = document.getElementById('recScroll');
     sc.dataset.lo = lo; sc.dataset.pxh = pxh;
     rec.follow = false;
