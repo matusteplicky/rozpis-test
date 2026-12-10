@@ -615,7 +615,17 @@
   .pat-empty{ font-size:12px; color:var(--ink-faint); margin:2px 0 6px; }
   .rec-more summary{ cursor:pointer; color:var(--accent); font-weight:600; }
   /* Recepcia */
-  .rec-bar{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; margin-bottom:10px; }
+  .rec-bar{ display:flex; flex-direction:column; gap:8px; margin-bottom:10px; }
+  .rec-bar-view{ display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; }
+  .rec-bar-act{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+  .rec-more-wrap{ position:relative; }
+  .rec-menu{ position:absolute; left:0; top:calc(100% + 4px); z-index:30; min-width:240px; background:var(--surface); border:1px solid var(--border); border-radius:10px; box-shadow:0 10px 28px rgba(0,0,0,.28); padding:4px; }
+  .rec-menu[hidden]{ display:none; }
+  .rec-menu button{ display:flex; flex-direction:column; align-items:flex-start; width:100%; text-align:left; border:0; background:none; color:var(--ink); font:inherit; font-size:13px; font-weight:600; padding:8px 10px; border-radius:7px; cursor:pointer; }
+  .rec-menu button[hidden]{ display:none; }
+  .rec-menu button:hover{ background:var(--surface-2); }
+  .rec-menu small{ font-weight:500; font-size:11px; color:var(--ink-faint); }
+  @media (max-width:820px){ .rec-bar-act{ position:relative; } .rec-more-wrap{ position:static; } .rec-menu{ left:0; right:0; min-width:0; top:calc(100% + 2px); } }
   .rec-week-label{ font-weight:700; font-size:14px; min-width:140px; text-align:center; }
   small.gap{ color:var(--danger); }
   .rec-opts{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; }
@@ -623,11 +633,11 @@
   .rec-ruler{ position:sticky; top:0; z-index:8; background:var(--surface); box-shadow:0 1px 0 var(--border-soft); }   /* the hours stay on top while the days scroll */
   .rec-wrap .hrow-body{ cursor:copy; }
   .rec-wrap .hrow-ruler .hrow-body{ cursor:default; }
-  .rec-sb.mine{ outline:2px solid var(--hot); outline-offset:-2px; }
+  .rec-sb.mine{ outline:3px solid var(--ink); outline-offset:-3px; }
   #shiftOverlay .modal-foot{ flex-wrap:wrap; gap:8px; }
   #shSwatches .swatch.auto i{ display:inline-block; width:12px; height:12px; border-radius:4px; margin-left:7px; border:1px solid color-mix(in srgb, var(--ink) 25%, transparent); }
   #shiftEditActions{ flex-wrap:wrap; }
-  .rec-sb.open{ background:transparent !important; color:var(--danger) !important; border:2px dashed var(--danger); }
+  .rec-sb.open{ background:var(--danger) !important; color:#fff !important; border:1px solid color-mix(in srgb, var(--danger) 70%, #000); }
   .rec-sb.tbc{ box-shadow:inset 0 0 0 3px var(--warning); }
   .rec-sb .rec-pill{ position:absolute; top:2px; right:4px; background:var(--warning); color:#fff; font-size:10px; font-weight:800; line-height:1; padding:2px 5px; border-radius:8px; pointer-events:none; }
   .rec-sb.open .rec-pill{ right:auto; left:4px; top:auto; bottom:3px; background:var(--danger); }
@@ -636,14 +646,15 @@
   .rec-todo b{ font-weight:800; }
   .rec-leg{ display:inline-flex; align-items:center; gap:5px; margin-right:12px; white-space:nowrap; }
   .rec-leg i{ display:inline-block; width:14px; height:10px; border-radius:3px; }
-  .rec-leg .lg-primary{ background:var(--swatch-blue); }
-  .rec-leg .lg-support{ background:var(--swatch-green); }
-  .rec-leg .lg-open{ border:2px dashed var(--danger); }
+  .rec-leg .lg-primary{ background:var(--swatch-pink); }
+  .rec-leg .lg-support{ background:var(--swatch-orange); }
+  .rec-leg .lg-open{ background:var(--danger); }
   .rec-leg .lg-stripe{ background:repeating-linear-gradient(135deg, var(--ink-faint) 0 2px, transparent 2px 5px); }
   .rec-leg .lg-tbc{ box-shadow:inset 0 0 0 3px var(--warning); background:var(--surface-2); }
   .hrow-label .rec-dn{ display:block; font-size:9.5px; font-weight:800; line-height:1.25; color:var(--danger); }
   .hrow-label .rec-dn.t{ color:var(--warning); }
-  .rec-li.open{ color:var(--danger); font-weight:700; }
+  .rec-li.open{ background:var(--danger); color:#fff; font-weight:700; }
+  .rec-li.open small{ color:#fff; }
   .rec-li .rec-tag{ font-size:10.5px; font-weight:800; padding:1px 6px; border-radius:8px; background:var(--warning); color:#fff; }
   .rec-li .rec-tag.sup{ background:var(--surface-2); color:var(--ink-dim); border:1px solid var(--border); }
   .rec-sb.past{ opacity:.6; }
@@ -652,6 +663,55 @@
   .rec-sb.pend{ opacity:.6; }
   @keyframes recFlash{ 0%,60%{ box-shadow:0 0 0 4px var(--hot); } 100%{ box-shadow:0 0 0 0 transparent; } }
   .rec-sb.flash, .rec-li.flash{ animation:recFlash 1.8s ease-out 1; }
+  /* launch-77: compact tiles (name + time fill the tile), notes per day beside the calendar */
+  :root{ --swatch-indigo:#4338CA; --swatch-indigo-ink:#FFFFFF; --swatch-brown:#92400E; --swatch-brown-ink:#FFFFFF; --swatch-slate:#475569; --swatch-slate-ink:#FFFFFF;
+         --swatch-cyan:#0891B2; --swatch-cyan-ink:#FFFFFF; --swatch-lime:#4D7C0F; --swatch-lime-ink:#FFFFFF; }
+  .rec-sb{ display:flex; flex-direction:column; justify-content:center; padding:2px 7px; }
+  .rec-sb .rec-n{ font-size:15px; font-weight:800; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rec-sb .rec-t{ font-size:12.5px; font-weight:600; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  .rec-sb .rec-q{ display:inline-block; background:var(--warning); color:#fff; border-radius:6px; padding:0 4px; margin-right:4px; font-size:12px; line-height:1.35; vertical-align:1px; }
+  .rec-sb .rec-x{ top:50%; transform:translateY(-50%); }
+  .rec-wrap .cal-rows{ min-width:0; }
+  .rec-notes{ flex:0 0 var(--notes-w, 220px); width:var(--notes-w, 220px); padding:4px 8px; border-left:1px solid var(--border-soft); font-size:12.5px; line-height:1.3; display:flex; flex-wrap:wrap; align-content:center; align-items:center; gap:3px 5px; cursor:pointer; background:var(--surface); }
+  .hrow.day-alt .rec-notes{ background-color:color-mix(in srgb, var(--accent) 17%, var(--surface)); }
+  .rec-notes:not(.ro):hover{ box-shadow:inset 0 0 0 2px var(--border); }
+  .rec-notes.ro{ cursor:default; }
+  .rec-ruler .rec-notes{ font-weight:700; font-size:11px; color:var(--ink-dim); cursor:default; box-shadow:none !important; }
+  .rec-notes .nd-add{ display:none; color:var(--ink-faint); font-size:11.5px; }
+  .rec-notes:not(.ro):hover .nd-add{ display:inline; }
+  .nd{ display:inline-block; padding:1px 7px; border-radius:9px; font-weight:700; white-space:nowrap; max-width:100%; overflow:hidden; text-overflow:ellipsis; vertical-align:middle; }
+  .nd.out{ background:var(--danger-soft); color:var(--danger); border:1px solid color-mix(in srgb, var(--danger) 40%, transparent); }
+  .nd.maybe{ background:var(--warning-soft); color:var(--ink); border:1px solid color-mix(in srgb, var(--warning) 55%, transparent); font-weight:600; }
+  .nd.hol{ background:var(--surface-2); color:var(--ink-dim); font-weight:600; border:1px solid var(--border-soft); }
+  .rec-li.ndrow{ flex-wrap:wrap; gap:4px 6px; padding-top:6px; padding-bottom:6px; }
+  .rec-tm-list{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; flex:1 1 0; min-width:0; }
+  .rec-todo:has(.rec-tm-list){ flex-wrap:nowrap; }
+  .rec-tm{ border:1.5px solid var(--danger); background:var(--surface); color:var(--danger); border-radius:8px; padding:3px 9px; font:inherit; font-size:12.5px; cursor:pointer; }
+  .rec-tm.t{ color:var(--ink); border-color:var(--warning); }
+  .rec-tm b{ font-weight:800; }
+  .nd-row{ display:flex; flex-wrap:wrap; align-items:center; gap:6px 10px; padding:7px 0; border-top:1px solid var(--border-soft); }
+  .nd-row:first-child{ border-top:none; }
+  .nd-row .nd-name{ flex:1 1 120px; font-weight:700; font-size:13px; }
+  .nd-row .nd-name small{ display:block; font-weight:500; color:var(--ink-faint); font-size:11px; }
+  .nd-row .tabs{ padding:3px; }
+  .nd-row .tab.k-out.active{ background:var(--danger); color:#fff; }
+  .nd-row .tab.k-maybe.active{ background:var(--warning); color:#fff; }
+  .nd-row .tab.k-none.active{ background:var(--surface-2); color:var(--ink-dim); box-shadow:inset 0 0 0 1px var(--border); }
+  .nd-row input{ flex:1 1 100%; }
+  .aw-nav{ display:flex; align-items:center; justify-content:space-between; gap:8px; margin:6px 0 8px; font-size:14px; }
+  .aw-grid{ display:grid; grid-template-columns:repeat(7, 1fr); gap:4px; }
+  .aw-grid .aw-h{ text-align:center; font-size:11px; font-weight:700; color:var(--ink-faint); }
+  .aw-d{ position:relative; aspect-ratio:1 / 1; min-height:38px; border:1px solid var(--border); border-radius:8px; background:var(--surface); color:var(--ink); font:inherit; font-size:14px; font-weight:700; cursor:pointer; padding:0; }
+  .aw-d small{ display:block; font-size:9.5px; font-weight:700; line-height:1; }
+  .aw-d.we{ background:var(--surface-2); }
+  .aw-d.out{ background:var(--danger); color:#fff; border-color:var(--danger); }
+  .aw-d.maybe{ background:var(--warning); color:#fff; border-color:var(--warning); }
+  .aw-d:disabled{ opacity:.4; cursor:default; }
+  .aw-d.sh::after{ content:''; position:absolute; top:4px; right:4px; width:6px; height:6px; border-radius:50%; background:var(--ink); }
+  .aw-m{ display:flex; gap:8px; align-items:center; margin-top:6px; font-size:13px; }
+  .aw-m b{ flex:0 0 76px; }
+  .aw-m input{ flex:1; }
+  .rec-daysw{ font-size:12px; padding:2px 4px; margin-left:6px; }
   .rec-todo.float{ position:fixed; left:50%; transform:translateX(-50%); bottom:14px; z-index:45; width:min(640px, calc(100% - 24px)); margin:0; box-shadow:0 8px 26px rgba(0,0,0,.4); }
   @media (max-width:820px){ .rec-todo.float{ bottom:84px; } }   /* above the round "+ Smena" button */
   .rec-todo-nav{ display:inline-flex; gap:4px; margin-left:auto; }
@@ -684,7 +744,6 @@
     .rec-pin .day-btn, .rec-pin .day-btn.today, .rec-pin .day-btn.active.today{ flex:1 1 0; min-width:0; padding:6px 0 7px; }
   }
   @media (min-width:821px){   /* "Zoznam" switched on a wide screen: the same narrow list as on the phone, as a centred column */
-    #view-reception.rec-narrow .rec-opts{ display:none; }
     #view-reception.rec-narrow #rec-week{ max-width:560px; width:100%; margin:0 auto; }
     #view-reception.rec-narrow .rec-pin{ display:flex; flex-direction:column; gap:8px; position:sticky; top:0; z-index:7; background:var(--surface); margin:0 0 10px; padding:10px 0 8px; box-shadow:0 1px 0 var(--border-soft); }
     #view-reception.rec-narrow .rec-pin .rec-nav{ flex-wrap:nowrap; }
@@ -692,7 +751,6 @@
     #view-reception.rec-narrow .rec-pin .week-strip{ gap:4px; overflow:visible; padding-bottom:0; }
     #view-reception.rec-narrow .rec-pin .day-btn, #view-reception.rec-narrow .rec-pin .day-btn.today, #view-reception.rec-narrow .rec-pin .day-btn.active.today{ flex:1 1 0; min-width:0; padding:6px 0 7px; }
   }
-  @media (max-width:820px){ #recListBtn{ display:none; } }   /* a phone has the list anyway */
   .rec-day-list{ border:1px solid var(--border); border-radius:10px; background:var(--surface); overflow:hidden; }
   .rec-lh{ display:flex; justify-content:space-between; align-items:center; gap:8px; padding:9px 12px; font-size:13px; font-weight:700; background:var(--surface-2); border-top:1px solid var(--border); }
   .rec-lh:first-child{ border-top:none; }
@@ -1014,7 +1072,7 @@
         <div class="flexbar" style="margin-bottom:10px; gap:10px 16px;">
           <div class="subtabs" id="activityReport">
             <button class="subtab active" data-r="trainers">Tréneri</button>
-            <button class="subtab" data-r="reception">Recepcia</button>
+            <button class="subtab" data-r="reception">Admin</button>
             <button class="subtab" data-r="owner">Majiteľ</button>
             <button class="subtab" data-r="team">Tím</button>
           </div>
@@ -1120,32 +1178,43 @@
       <div id="rec-week">
         <div class="rec-pin" id="recPin"><div class="week-strip" id="recStrip"></div></div>
         <div class="rec-bar" id="recBar">
-          <div class="rec-nav" id="recNav">
-          <button class="btn btn-sm" type="button" id="recPrev" aria-label="Predošlý týždeň">‹</button>
-          <span class="rec-week-label" id="recWeekLabel"></span>
-          <button class="btn btn-sm" type="button" id="recNext" aria-label="Nasledujúci týždeň">›</button>
-          <button class="btn btn-sm" type="button" id="recToday">Dnes</button>
-          <div class="tabs rec-opts" id="recMode" style="padding:3px;">
-            <button class="tab" type="button" data-mode="day">Deň</button>
-            <button class="tab active" type="button" data-mode="week">Týždeň</button>
-            <button class="tab" type="button" data-mode="month">Mesiac</button>
+          <div class="rec-bar-view" id="recBarView">
+            <div class="rec-nav" id="recNav">
+              <button class="btn btn-sm" type="button" id="recPrev" aria-label="Predošlý týždeň">‹</button>
+              <span class="rec-week-label" id="recWeekLabel"></span>
+              <button class="btn btn-sm" type="button" id="recNext" aria-label="Nasledujúci týždeň">›</button>
+              <button class="btn btn-sm" type="button" id="recToday">Dnes</button>
+              <div class="tabs rec-opts" id="recMode" style="padding:3px;" title="Ako sa smeny zobrazujú (nič sa tým nemení)">
+                <button class="tab" type="button" data-mode="day">Deň</button>
+                <button class="tab active" type="button" data-mode="week">Týždeň</button>
+                <button class="tab" type="button" data-mode="month">Mesiac</button>
+                <button class="tab" type="button" data-mode="list" title="Úzky zoznam namiesto kalendára (zapamätá sa v tomto prehliadači)">Zoznam</button>
+              </div>
+            </div>
+            <label class="check-field" style="font-weight:500;"><input type="checkbox" id="recOnlyMine"> Len moje</label>
+            <label class="check-field" style="font-weight:500;"><input type="checkbox" id="recOnlyTodo"> Len voľné a na potvrdenie</label>
+            <label class="check-field" style="font-weight:500;" title="Každý človek má vlastnú farbu (zapamätá sa v tomto prehliadači)"><input type="checkbox" id="recByPerson"> Farba podľa osoby</label>
           </div>
+          <div class="rec-bar-act" id="recBarAct">
+            <button class="btn btn-primary btn-sm" type="button" id="recAdd"><span class="fab-long">+ Nová smena</span><span class="fab-short">+ Smena</span></button>
+            <button class="btn btn-sm" type="button" id="recAwayBtn" hidden title="Kalendár: klikni na dni, keď nemôžeš (alebo možno môžeš)">📅 Kedy nemôžem</button>
+            <button class="btn btn-sm" type="button" id="recBrushBtn" hidden title="Vyber osobu a klikaj na voľné smeny: osoba sa na ne zapíše">🖌 Priraďovať</button>
+            <div class="rec-more-wrap" id="recMoreWrap">
+              <button class="btn btn-sm" type="button" id="recMoreBtn" hidden aria-haspopup="true" aria-expanded="false">Viac ▾</button>
+              <div class="rec-menu" id="recMoreMenu" hidden>
+                <button type="button" id="recMonthBtn" hidden>Vytvoriť mesiac…<small>z typického týždňa</small></button>
+                <button type="button" id="recPatBtn" hidden>Typický týždeň…<small>obvyklé smeny a ľudia</small></button>
+                <button type="button" id="recBlockBtn" hidden>Blokovať čas…<small>sviatok, rekonštrukcia</small></button>
+                <button type="button" id="recHoursBtn" hidden>Otváracie hodiny…<small>pravidelné</small></button>
+              </div>
+            </div>
           </div>
-          <label class="check-field" style="font-weight:500;"><input type="checkbox" id="recOnlyMine"> Len moje</label>
-          <label class="check-field" style="font-weight:500;"><input type="checkbox" id="recOnlyTodo"> Len voľné a na potvrdenie</label>
-          <span style="flex:1;"></span>
-          <button class="btn btn-sm" type="button" id="recBrushBtn" hidden title="Vyber osobu a klikaj na voľné smeny: osoba sa na ne zapíše">🖌 Priraďovať</button>
-          <button class="btn btn-sm" type="button" id="recMonthBtn" hidden title="Vytvoriť smeny na celý mesiac z typického týždňa">＋ Mesiac</button>
-          <button class="btn btn-sm" type="button" id="recListBtn" title="Úzky zoznam namiesto kalendára (zapamätá sa v tomto prehliadači)">☰ Zoznam</button>
-          <button class="btn btn-sm" type="button" id="recBlockBtn" hidden title="Zatvorené / blokovaný čas (sviatok, rekonštrukcia…)">+ Blokovať čas</button>
-          <button class="btn btn-sm" type="button" id="recHoursBtn" hidden title="Otváracie hodiny" aria-label="Otváracie hodiny"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg></button>
-          <button class="btn btn-primary btn-sm" type="button" id="recAdd"><span class="fab-long">+ Nová smena</span><span class="fab-short">+ Smena</span></button>
         </div>
         <div id="recTodoWrap"><div class="rec-todo" id="recTodo" hidden></div></div>
         <div class="rec-brush" id="recBrush" hidden></div>
         <div id="recGrid"></div>
-        <div class="stmt-note"><span class="rec-leg"><i class="lg-open"></i> voľná – treba ju obsadiť</span> <span class="rec-leg"><i class="lg-tbc"></i> na potvrdenie – treba overiť</span> <span class="rec-leg"><i class="lg-stripe"></i> otvorené, nikto nenaplánovaný</span>
-          <details class="rec-more"><summary>Ako to funguje</summary>Smeny na recepcii (nie tréningy). Tvoje smeny majú oranžový rámik. Každý, kto pracuje na recepcii, môže upraviť aj cudziu smenu, do konca dňa smeny (zmeny sa zapisujú do histórie). Smenu z minulých dní opraví len recepcia alebo majiteľ.</details></div>
+        <div class="stmt-note"><span id="recLegColors"></span><span class="rec-leg"><i class="lg-open"></i> voľná – treba ju obsadiť</span> <span class="rec-leg"><i class="lg-tbc"></i> na potvrdenie – treba overiť</span> <span class="rec-leg"><i class="lg-stripe"></i> otvorené, nikto nenaplánovaný</span>
+          <details class="rec-more"><summary>Ako to funguje</summary>Smeny na recepcii (nie tréningy). Tvoje smeny majú hrubý tmavý rámik. Vpravo pri dni je, kto v ten deň nemôže (klikni tam a doplň). Každý, kto pracuje na recepcii, môže upraviť aj cudziu smenu, do konca dňa smeny (zmeny sa zapisujú do histórie). Smenu z minulých dní opraví len admin alebo majiteľ.</details></div>
       </div>
       <div id="rec-report" hidden>
         <div class="row2" style="flex-wrap:wrap; align-items:flex-end; margin-bottom:10px;">
@@ -1154,7 +1223,7 @@
           <button class="btn btn-sm" type="button" id="recRepCsv">Stiahnuť CSV</button>
           <button class="btn btn-sm" type="button" id="recRepPrint">Tlačiť / uložiť ako PDF</button>
         </div>
-        <p class="beta-note">Počítajú sa len smeny, ktoré už skončili. Ak je osoba aj tréner, pod výkazom uvidíte aj hodiny z tréningov.</p>
+        <p class="beta-note" id="recRepNote">Počítajú sa len smeny, ktoré už skončili. Ak je osoba aj tréner, pod výkazom uvidíte aj hodiny z tréningov.</p>
         <div id="recRepBody"></div>
       </div>
     </div>
@@ -1339,6 +1408,7 @@
     <div class="modal-body">
       <div class="series-note" id="shiftNote" hidden></div>
       <div class="field"><label for="sh-person">Osoba</label><select id="sh-person"></select></div>
+      <div class="series-note" id="shAway" hidden></div>
       <div class="field"><label for="sh-kind">Typ smeny</label><select id="sh-kind"><option value="primary">Hlavná</option><option value="support">Podporná</option></select></div>
       <div class="field"><label>Farba <span>(Automaticky = podľa typu smeny alebo osoby)</span></label><div class="swatch-row" id="shSwatches"></div></div>
       <label class="check-field" style="margin:2px 0 8px;"><input type="checkbox" id="sh-tbc"> Na potvrdenie (niečo je nejasné, treba overiť)</label>
@@ -1372,6 +1442,29 @@
       <div style="margin-top:10px;"><button class="btn btn-sm" type="button" id="monEditPat">Upraviť typický týždeň</button></div>
     </div>
     <div class="modal-foot"><span id="monSum" style="font-size:12.5px; font-weight:600;"></span><button class="btn btn-primary" id="monGo" type="button">Vytvoriť</button></div>
+  </div>
+</div>
+
+<!-- Recepcia: who cannot work on one day -->
+<div class="modal-overlay" id="recNdOverlay" hidden>
+  <div class="modal" style="width:500px;">
+    <div class="modal-head"><div><h3 style="font-size:15px;" id="ndTitle">Kto nemôže</h3><div style="font-size:10.5px; color:var(--ink-faint); margin-top:2px;"><b>Nemôže</b> = v tento deň ho nedávať na smenu. <b>Možno</b> = s poznámkou, napr. „do 16:00“ alebo „potvrdím v piatok“.</div></div><button class="btn btn-ghost btn-sm" id="ndClose" type="button">✕</button></div>
+    <div class="modal-body"><div id="ndRows"></div></div>
+    <div class="modal-foot"><button class="btn" id="ndCal" type="button">📅 Viac dní naraz…</button><span style="flex:1;"></span><button class="btn btn-primary" id="ndSave" type="button">Uložiť</button></div>
+  </div>
+</div>
+
+<!-- Recepcia: the days one person cannot work (a month calendar) -->
+<div class="modal-overlay" id="recAwOverlay" hidden>
+  <div class="modal" style="width:440px;">
+    <div class="modal-head"><div><h3 style="font-size:15px;">Kedy nemôžem</h3><div style="font-size:10.5px; color:var(--ink-faint); margin-top:2px;">Klikni na deň: 1× <b>nemôžem</b>, 2× <b>možno</b> (dopíš poznámku nižšie), 3× zrušiť. Bodka = v ten deň už máš smenu.</div></div><button class="btn btn-ghost btn-sm" id="awClose" type="button">✕</button></div>
+    <div class="modal-body">
+      <div class="field" id="awPersonF" hidden><label for="awPerson">Osoba</label><select id="awPerson"></select></div>
+      <div class="aw-nav"><button class="btn btn-sm" type="button" id="awPrev" aria-label="Predošlý mesiac">‹</button><b id="awMonth"></b><button class="btn btn-sm" type="button" id="awNext" aria-label="Ďalší mesiac">›</button></div>
+      <div class="aw-grid" id="awGrid"></div>
+      <div id="awMaybe" style="margin-top:8px;"></div>
+    </div>
+    <div class="modal-foot"><span id="awSum" style="flex:1; font-size:12.5px; font-weight:600;"></span><button class="btn btn-primary" id="awSave" type="button">Uložiť</button></div>
   </div>
 </div>
 
@@ -1420,7 +1513,7 @@
     <div class="modal-body">
       <div class="field"><label for="te-name">Meno</label><input id="te-name" type="text" maxlength="60"></div>
       <div class="field"><label for="te-email">E-mail (Google účet)</label><input id="te-email" type="email"></div>
-      <div class="field"><label for="te-phone">Telefón <span>(vidí len recepcia a majiteľ)</span></label><input id="te-phone" type="tel" placeholder="0900 000 000"></div>
+      <div class="field"><label for="te-phone">Telefón <span>(vidí len admin a majiteľ)</span></label><input id="te-phone" type="tel" placeholder="0900 000 000"></div>
       <div id="te-status" style="font-size:12px; color:var(--ink-dim);"></div>
       <label class="check-field" style="align-items:flex-start;"><input type="checkbox" id="te-reset"> <span>Zmeniť Google účet: súčasný účet sa odpojí a nový sa prepojí pri ďalšom prihlásení. Použite, ak osoba prechádza na iný účet (nový e-mail zadajte vyššie).</span></label>
       <button class="btn btn-sm" id="te-revoke" type="button">Odhlásiť túto osobu na všetkých zariadeniach</button>
@@ -1745,7 +1838,7 @@
     return out;
   }
   // Team changes (someone added, role/status/flags changed, deleted) — shown in Zmeny under "Zmeny v tíme".
-  var TEAM_ROLE_TXT = {owner:'majiteľ', admin:'recepcia', trainer:'tréner'};
+  var TEAM_ROLE_TXT = {owner:'majiteľ', admin:'admin', trainer:'tréner'};
   function logTeam(p, action, changes){
     changeLog.push({t:new Date().toISOString(), by:currentTrainerId, byName:currentActorLabel(), action:action, isTeam:true, sid:'', label:p.name, when:'Tím',
                     isPrivate:false, forNames:[], changes:changes||[], count:1});
@@ -1981,7 +2074,7 @@
   // ---------- role switcher UI ----------
   var viewingAsSelect = document.getElementById('viewingAsSelect');
   var ROLE_ORDER = {owner:0, admin:1, trainer:2};
-  var ROLE_LABEL = {owner:'Majiteľ', admin:'Recepcia', trainer:'Tréner'};
+  var ROLE_LABEL = {owner:'Majiteľ', admin:'Admin', trainer:'Tréner'};
 
   function populateViewingAsSelect(){
     var people = trainers.filter(function(t){return t.status==='active' && !t.hidden && !t.noAccess;})
@@ -1996,14 +2089,14 @@
   function renderRoleBanner(){
     var el = document.getElementById('roleBanner');
     var name = trainerNameH(currentTrainerId);
-    var roleTxt = isOwnerRole() ? 'Majiteľ' : (isAdminOrOwnerRole() ? 'Recepcia' : (isRecOnly() ? 'Recepcia (bez tréningov)' : 'Tréner'));
+    var roleTxt = isOwnerRole() ? 'Majiteľ' : (isAdminOrOwnerRole() ? 'Admin' : (isRecOnly() ? 'Recepcia (bez tréningov)' : 'Tréner'));
     document.getElementById('userName').textContent = trainerName(currentTrainerId);   // phone: just the name next to the person icon
     document.getElementById('userMenuWho').textContent = trainerName(currentTrainerId) + ' · ' + roleTxt;
     el.classList.remove('keep');
     if(isOwnerRole()){
       el.innerHTML = '<span><b>Majiteľ &mdash; '+name+'</b></span>';
     } else if(isAdminOrOwnerRole()){
-      el.innerHTML = '<span><b>Recepcia &mdash; '+name+'</b></span>';
+      el.innerHTML = '<span><b>Admin &mdash; '+name+'</b></span>';
     } else if(isRecOnly()){
       el.innerHTML = '<span><b>Recepcia &mdash; '+name+'</b>. Zapisujete si smeny na recepcii. Tréningy vidíte, ale nemeníte ich (súkromné bez mien).</span>';
     } else {
@@ -2619,7 +2712,7 @@
       var v = b.dataset.v, offered = [].some.call(stSel.options, function(o){ return o.value === v; }), on = stSel.value === v;
       b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false');
       b.disabled = stSel.disabled || !offered || done || (v === 'confirmed' && ended && !on);
-      b.title = done ? 'Dokončený tréning sa dá už len zrušiť.' : !offered ? 'Dokončené nastavuje recepcia alebo sa nastaví samo po skončení tréningu.'
+      b.title = done ? 'Dokončený tréning sa dá už len zrušiť.' : !offered ? 'Dokončené nastavuje admin alebo sa nastaví samo po skončení tréningu.'
         : (v === 'confirmed' && ended && !on ? 'Skončený tréning sa sám stáva dokončeným.' : '');
     });
     var priv = tySel.value === TYPE_PRIVATE;
@@ -2900,8 +2993,8 @@
     var thint = document.getElementById('trainerHint');
     if(thint){
       thint.hidden = !(!!s && isTrainerRole() && mode==='full');
-      thint.textContent = addOthersOK ? 'Seba môžete odobrať, ďalšieho trénera pridať. Ostatných mení recepcia.'
-        : 'Môžete sa odobrať. Trénerov na súkromný tréning pridáva len recepcia.';
+      thint.textContent = addOthersOK ? 'Seba môžete odobrať, ďalšieho trénera pridať. Ostatných mení admin.'
+        : 'Môžete sa odobrať. Trénerov na súkromný tréning pridáva len admin.';
     }
 
     var recurRow = document.getElementById('recurRow');
@@ -2941,7 +3034,7 @@
       if(isTrainerRole() && isAssigned(s)){
         lockNote.textContent = (s.status==='cancelled' && !isClosedForTrainer(s))
           ? 'Tréning je zrušený. Môžete ho obnoviť tlačidlom nižšie.'
-          : 'Tréning je uzavretý — zmeny môže robiť len recepcia alebo majiteľ.';
+          : 'Tréning je uzavretý — zmeny môže robiť len admin alebo majiteľ.';
       } else {
         lockNote.textContent = (isMissing(s) && hasEnded(s))
           ? 'Tréning už skončil, pripojiť sa nie je možné.'
@@ -3086,7 +3179,7 @@
     if(s && isTrainerRole() && mode==='full' && !canTrainerToggleCancel(s)){
       var hint = document.createElement('span');
       hint.style.cssText = 'font-size:11.5px; color:var(--ink-dim);';
-      hint.textContent = 'Zrušiť tréning môže recepcia, alebo sa z neho odhláste.';
+      hint.textContent = 'Zrušiť tréning môže admin, alebo sa z neho odhláste.';
       editArea.appendChild(hint);
     }
 
@@ -3364,7 +3457,7 @@
     formAttempted = true;
     var probs = formProblems(f); showProblems(probs);
     if(probs.length){ focusField(probs[0].id); return; }
-    if(isTrainerRole() && currentModalMode!=='selfOnly' && f.date < earliestTrainerDate()){ markInvalid('f-date', 'Tréningy staršie ako 1 deň zadáva len recepcia.'); focusField('f-date'); return; }
+    if(isTrainerRole() && currentModalMode!=='selfOnly' && f.date < earliestTrainerDate()){ markInvalid('f-date', 'Tréningy staršie ako 1 deň zadáva len admin.'); focusField('f-date'); return; }
     // one question to catch typos, only for earlier DAYS (today's earlier hours are normal to enter)
     if(f.date < isoOf(new Date()) && (!editingId || f.date !== editingOriginalDate)){
       askConfirm('Tento tréning je v minulosti ('+longDate(f.date)+'). Naozaj ho uložiť?', 'Áno, uložiť', 'Zrušiť', function(){ continueSave(f); });
@@ -3463,7 +3556,7 @@
     var blockLocked = isTrainerRole();
     ['b-label','b-date','b-allday','b-start','b-duration'].forEach(function(id){ document.getElementById(id).disabled = blockLocked; });
     document.getElementById('blockLockNote').hidden = !blockLocked;
-    document.getElementById('blockLockNote').textContent = 'Blokovaný čas môže meniť len recepcia.';
+    document.getElementById('blockLockNote').textContent = 'Blokovaný čas môže meniť len admin.';
     document.getElementById('blockSaveBtn').hidden = blockLocked;
 
     var blockMetaEl = document.getElementById('blockModalMeta');
@@ -3564,9 +3657,9 @@
       var flagsCell = (t.role==='trainer' && !t.hidden)
         ? '<div style="display:flex; flex-direction:column; gap:2px; margin-top:6px;">'+
             '<label class="check-field" style="font-size:11.5px; font-weight:500;"><input type="checkbox" class="team-flag" data-flag="privateOnly" data-id="'+t.id+'"'+(t.privateOnly?' checked':'')+'> Iba súkromné (externý)</label>'+
-            '<label class="check-field" style="font-size:11.5px; font-weight:500;"><input type="checkbox" class="team-flag" data-flag="noAccess" data-id="'+t.id+'"'+(t.noAccess?' checked':'')+'> Bez prístupu (spravuje recepcia)</label>'+
+            '<label class="check-field" style="font-size:11.5px; font-weight:500;"><input type="checkbox" class="team-flag" data-flag="noAccess" data-id="'+t.id+'"'+(t.noAccess?' checked':'')+'> Bez prístupu (spravuje admin)</label>'+
           '</div>' : '';
-      var canDesk = !t.hidden && !READ_ONLY && isAdminOrOwnerRole() && (isOwnerRole() || t.role==='trainer' || t.id===currentTrainerId), deskOn = !!t.reception;
+      var canDesk = !t.hidden && !READ_ONLY && isAdminOrOwnerRole() && (isOwnerRole() || t.role!=='owner' || t.id===currentTrainerId), deskOn = !!t.reception;
       var deskCell = '<label class="check-field" style="font-size:12.5px; font-weight:600;"><input type="checkbox" class="desk-on" data-id="'+t.id+'"'+(deskOn?' checked':'')+(canDesk?'':' disabled')+'> Na recepcii</label>'+
         ((deskOn && t.role==='trainer') ? '<label class="check-field" style="font-size:11.5px; font-weight:500; margin-top:4px;"><input type="checkbox" class="desk-also" data-id="'+t.id+'"'+(t.reception==='yes'?' checked':'')+(canDesk?'':' disabled')+'> aj tréner</label>' : '');
       var roleCell = '<select class="team-role-select" data-id="'+t.id+'" style="border:1px solid var(--border); background:var(--surface); color:var(--ink); border-radius:8px; padding:6px 9px; font-size:13px;">'+roleOptions+'</select>'+changedNote+flagsCell;
@@ -4120,7 +4213,7 @@
     var perReport = {}, badge = {};
     Object.keys(REP).forEach(function(r){ var gs = buildGroups(items.filter(REP[r])); perReport[r] = gs; badge[r] = {n:gs.length, bad:gs.filter(function(g){ return g.sev === 2 && !g.checked; }).length}; });
     document.querySelectorAll('#activityReport .subtab').forEach(function(b){
-      var r = b.dataset.r, base = {trainers:'Tréneri', reception:'Recepcia', owner:'Majiteľ', team:'Tím'}[r];
+      var r = b.dataset.r, base = {trainers:'Tréneri', reception:'Admin', owner:'Majiteľ', team:'Tím'}[r];
       b.classList.toggle('active', r === activityReport);
       b.innerHTML = esc(base) + ' <span class="act-count">'+badge[r].n+'</span>' + (r === 'trainers' && badge[r].bad ? ' <span class="act-flag s2">⚠ '+badge[r].bad+'</span>' : '');
     });
@@ -4656,7 +4749,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-12-10-launch-75', serverBuild = '?';
+  var PAGE_BUILD = '2026-12-12-launch-77', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
@@ -5357,7 +5450,7 @@
   function loadInner(opts){
     return safePost({op:'load', strict:!!opts.strict}).then(function(d){
       if(d.ok){ try{ applyLoad(d); return true; }catch(e){ showErr('Údaje zo servera sa nepodarilo spracovať', e, d); return false; } }
-      if(d.error==='denied'){ leave('Tento účet nie je v zozname tímu. Požiadajte recepciu o pridanie.'); return false; }
+      if(d.error==='denied'){ leave('Tento účet nie je v zozname tímu. Požiadajte admina o pridanie.'); return false; }
       if(d.error==='bad_token'){ leave('Prihlásenie vypršalo. Prihláste sa znova.'); return false; }
       if(d.error==='outdated') return false;
       if(opts.boot) showRetry(); else if(!opts.quiet) toast('Spojenie zlyhalo. Údaje sa nepodarilo obnoviť.');
@@ -5486,21 +5579,22 @@
       (role === 'trainer' ? '<p>Seba ako trénera ste pri novom tréningu už zaškrtnutý(á).</p>' : '')]);
     S.push(['Upraviť, zrušiť, vrátiť', false,
       '<p>Otvorte tréning a zmeňte, čo treba. Pri <b>opakovanom</b> tréningu sa opýta, či zmenu použiť <b>Len tento tréning</b>, alebo <b>Tento a budúce tréningy</b>.</p>' +
-      '<p><b>Zrušiť</b> tréning ostane v kalendári, prečiarknutý a označený ZRUŠENÉ — dá sa <b>vrátiť späť</b>.' + (admin ? ' Úplne vymazať tréning (aj „tento a budúce“) môže recepcia.' : ' Tréning, ktorý ste si omylom zadali, môžete <b>vymazať</b> do ' + TRAINER_DELETE_HOURS + ' hodín od vytvorenia (ak ste na ňom sami a nie je zaplatený); inak ho vymaže recepcia.') + '</p>' +
+      '<p><b>Zrušiť</b> tréning ostane v kalendári, prečiarknutý a označený ZRUŠENÉ — dá sa <b>vrátiť späť</b>.' + (admin ? ' Úplne vymazať tréning (aj „tento a budúce“) môže admin.' : ' Tréning, ktorý ste si omylom zadali, môžete <b>vymazať</b> do ' + TRAINER_DELETE_HOURS + ' hodín od vytvorenia (ak ste na ňom sami a nie je zaplatený); inak ho vymaže admin.') + '</p>' +
       (role === 'trainer' ? '<p>Ak tréning už niekto upravil medzitým, stránka vás upozorní a načíta aktuálny stav — vašu zmenu potom skúste zopakovať.</p>' : '<p>Ak tréning medzitým upravil niekto iný, stránka vás upozorní a načíta aktuálny stav.</p>')]);
     S.push(['Môj kalendár', false,
       '<p>Tlačidlo <b>Môj kalendár</b> vám dá odkaz, vďaka ktorému uvidíte svoje tréningy (a smeny na recepcii) v Google alebo Apple Kalendári (aj v telefóne). Odkaz je súkromný — nezdieľajte ho.</p>']);
     if(recCanOpen()) S.push(['Recepcia', false,
-      '<p>Záložka <b>Recepcia</b> je rozpis <b>smien na recepcii</b> (nie tréningov). <b>Rozpis</b> ukazuje týždeň: stĺpec je deň, farebný pás je smena jedného človeka, vaše smeny sú orámované oranžovo. Na širokej obrazovke môžete tlačidlom <b>☰ Zoznam</b> prepnúť na úzky zoznam dní (ako v telefóne); voľba sa zapamätá v tomto prehliadači.</p>' +
-      '<p>Smenu pridáte tlačidlom <b>+ Nová smena</b> alebo kliknutím na prázdne miesto v stĺpci dňa; zadáte <b>Od</b> a <b>Do</b>. <b>＋ Mesiac</b> (recepcia / majiteľ) vytvorí smeny na celý mesiac z <b>typického týždňa</b>: v ňom raz nastavíte obvyklé smeny každého dňa a obvyklého človeka (bez mena = voľná smena). Pred vytvorením ukáže, koľko smien vznikne; dni, keď je zatvorené, preskočí a už existujúce smeny nezmení. Voľné smeny potom rýchlo obsadíte tlačidlom <b>🖌 Priraďovať</b>: vyberiete osobu a klikáte na voľné smeny. <b>Opakovať každý týždeň do</b> vytvorí rovnakú smenu v ďalších týždňoch až po zvolený dátum (najviac 52 týždňov); pod poľom vidíte, koľko smien vznikne. Smeny jedného opakovania patria k sebe: pri úprave alebo mazaní si zvolíte <b>len túto smenu</b>, alebo <b>túto a všetky ďalšie</b> (skoršie sa nezmenia; ukáže sa presne, ktoré to sú). Pri „všetky ďalšie“ sa prenesie len to, čo ste zmenili — ak má niektorá z ďalších smien napríklad inú osobu a vy zmeníte len čas, osoba ostane. ' + 'Smeny môže meniť každý, kto pracuje na recepcii — aj cudziu, do konca dňa smeny (každá zmena sa zapíše do histórie).' + (admin ? ' Smenu z minulých dní môže opraviť len recepcia alebo majiteľ (oprava odpracovaných hodín).' : ' Smenu z minulých dní opraví recepcia alebo majiteľ.') + ' Dve smeny tej istej osoby sa v rovnakom čase nedajú.</p>' +
-      '<p><b>Typ smeny</b> (hlavná / podporná) určuje základnú farbu: hlavná je modrá a je navrchu, podporná je zelená a je pod ňou. Pri každej smene si môžete zvoliť aj vlastnú <b>farbu</b>; <b>Automaticky</b> ukazuje farbu, ktorá by sa použila. <b>Voľná</b> smena (bez mena, červený prerušovaný rámik) čaká na obsadenie: klepnite na ňu a zvoľte <b>Zapísať sa na túto smenu</b>. Hore sa ukazuje, koľko voľných smien a smien na potvrdenie ešte je; šípky <b>‹ ›</b> vás k nim prenesú (keď lištu odrolujete z dohľadu, zostane plávať dole na obrazovke). <b>Na potvrdenie</b> (oranžový rámik) znamená, že niečo v smene je nejasné a treba to overiť; po overení v smene zrušte začiarknutie.</p>' +
-      '<p><b>Výkaz</b> je mesačný prehľad odpracovaných hodín na recepcii (počítajú sa len skončené smeny), s CSV a tlačou/PDF. Hore je súhrn: hodiny v pracovné dni a osobitne hodiny cez víkendy a sviatky (podľa zákona o sviatkoch; Veľká noc sa počíta sama). Pod ním sú podrobnosti na kontrolu; recepcia/majiteľ môže pri dni prepnúť, či sa počíta ako bežný alebo ako víkend/sviatok (uloží sa len v tomto prehliadači). Ak ste aj tréner, uvidíte pod ním aj hodiny z tréningov.</p>' +
+      '<p>Záložka <b>Recepcia</b> je rozpis <b>smien na recepcii</b> (nie tréningov). <b>Rozpis</b> ukazuje týždeň: stĺpec je deň, farebný pás je smena jedného človeka, vaše smeny majú hrubý tmavý rámik. Kalendár je len taký široký, aby sa do najkratšej smeny zmestilo meno a čas; vpravo pri každom dni je stĺpec <b>Kto nemôže</b>. Na širokej obrazovke môžete voľbou <b>Zoznam</b> (vedľa Deň / Týždeň / Mesiac) prepnúť na úzky zoznam dní (ako v telefóne); voľba sa zapamätá v tomto prehliadači.</p>' +
+      '<p>Smenu pridáte tlačidlom <b>+ Nová smena</b> alebo kliknutím na prázdne miesto v stĺpci dňa; zadáte <b>Od</b> a <b>Do</b>. <b>Viac ▾ → Vytvoriť mesiac</b> (admin / majiteľ) vytvorí smeny na celý mesiac z <b>typického týždňa</b>: v ňom raz nastavíte obvyklé smeny každého dňa a obvyklého človeka (bez mena = voľná smena). Pred vytvorením ukáže, koľko smien vznikne; dni, keď je zatvorené, preskočí a už existujúce smeny nezmení. Voľné smeny potom rýchlo obsadíte tlačidlom <b>🖌 Priraďovať</b>: vyberiete osobu a klikáte na voľné smeny. <b>Opakovať každý týždeň do</b> vytvorí rovnakú smenu v ďalších týždňoch až po zvolený dátum (najviac 52 týždňov); pod poľom vidíte, koľko smien vznikne. Smeny jedného opakovania patria k sebe: pri úprave alebo mazaní si zvolíte <b>len túto smenu</b>, alebo <b>túto a všetky ďalšie</b> (skoršie sa nezmenia; ukáže sa presne, ktoré to sú). Pri „všetky ďalšie“ sa prenesie len to, čo ste zmenili — ak má niektorá z ďalších smien napríklad inú osobu a vy zmeníte len čas, osoba ostane. ' + 'Smeny môže meniť každý, kto pracuje na recepcii — aj cudziu, do konca dňa smeny (každá zmena sa zapíše do histórie).' + (admin ? ' Smenu z minulých dní môže opraviť len admin alebo majiteľ (oprava odpracovaných hodín).' : ' Smenu z minulých dní opraví admin alebo majiteľ.') + ' Dve smeny tej istej osoby sa v rovnakom čase nedajú.</p>' +
+      '<p><b>Typ smeny</b> (hlavná / podporná) určuje základnú farbu: hlavná je ružová a je navrchu, podporná je oranžová a je pod ňou. Voľbou <b>Farba podľa osoby</b> má namiesto toho každý človek vlastnú farbu (legenda je pod kalendárom; zapamätá sa v tomto prehliadači). Pri každej smene si môžete zvoliť aj vlastnú <b>farbu</b>; <b>Automaticky</b> ukazuje farbu, ktorá by sa použila. <b>Voľná</b> smena (bez mena, celá červená) čaká na obsadenie: klepnite na ňu a zvoľte <b>Zapísať sa na túto smenu</b>. Hore sa ukazuje, koľko voľných smien a smien na potvrdenie ešte je, <b>po mesiacoch</b> (klik na mesiac vás prenesie k prvej z nich); šípky <b>‹ ›</b> vás k nim prenesú (keď lištu odrolujete z dohľadu, zostane plávať dole na obrazovke). <b>Na potvrdenie</b> (oranžový rámik) znamená, že niečo v smene je nejasné a treba to overiť; po overení v smene zrušte začiarknutie.</p>' +
+      '<p><b>Kto nemôže</b>: vpravo pri každom dni je, kto v ten deň nemôže (✕, červené) alebo možno môže (?, s poznámkou, napr. „do 16:00“). Klik na toto miesto otvorí zoznam na ten deň. Tlačidlom <b>📅 Kedy nemôžem</b> si každý v mesačnom kalendári naklikne svoje dni naraz (1× nemôžem, 2× možno, 3× zrušiť); admin tam vyberie aj inú osobu. Keď niekoho zapíšete na deň, keď nemôže, stránka upozorní; <b>Vytvoriť mesiac</b> mu v ten deň smenu nedá (ostane voľná).</p>' +
+      '<p><b>Výkaz</b> je mesačný prehľad odpracovaných hodín na recepcii (počítajú sa len skončené smeny), s CSV a tlačou/PDF. Hore je súhrn: hodiny v pracovné dni a osobitne hodiny cez víkendy a sviatky (podľa zákona o sviatkoch; Veľká noc sa počíta sama). Pod ním sú podrobnosti na kontrolu; hodiny sú rozdelené na pracovné dni, víkendy a sviatky. Admin/majiteľ môže pri dni zmeniť, ako sa počíta (pracovný deň / víkend / sviatok); zmena sa uloží na server a platí pre všetkých. Admin vidí aj <b>Všetci – prehľad hodín</b>: hodiny každého v mesiaci v jednej tabuľke (aj CSV). Ak ste aj tréner, uvidíte pod ním aj hodiny z tréningov.</p>' +
       (admin ? '<p><b>Kto je na recepcii</b>: <b>Áno</b> = osoba môže mať smeny (ak je tréner, ostáva ním), <b>Iba recepcia</b> = osoba nie je tréner (nedá sa priradiť na tréning, tréningy len vidí).</p>' : '')]);
     S.push(['Reporty', false,
       '<p><b>Na potvrdenie</b> ukazuje predbežné tréningy, ktoré treba potvrdiť (zavolajte klientovi; číslo sa dá kliknúť). „Potvrdiť“ potvrdí daný tréning hneď (pri opakovanom sa opýta, či len tento, alebo aj budúce). Pri takých tréningoch sa hore zobrazí aj výstraha. <b>Chýba tréner</b> ukazuje tréningy, ktoré ešte potrebujú trénera. <b>Konflikty</b> hľadá prekrývajúce sa tréningy trénera. <b>Recepcia</b> (ak pracujete na recepcii) ukazuje voľné smeny a smeny na potvrdenie; kliknutím na riadok otvoríte smenu. ' + (admin ? '<b>Jeden tréner</b> ukáže tréningy Vertigo vybraného trénera (hodiny a zoznam) a ' : '<b>Moje tréningy</b> a ') + '<b>Súkromné</b> sú zoznamy po mesiacoch' + (admin ? '' : ' (len vaše)') + '. <b>Vyťaženosť</b> ukazuje počet ľudí v telocvični po hodinách. <b>Výkaz</b> zobrazí odtrénované hodiny trénera za mesiac po dňoch (na faktúru); dá sa stiahnuť ako CSV alebo vytlačiť či uložiť ako PDF.</p>' +
       '<p><b>Výkaz</b> je mesačný výkaz odtrénovaných hodín, z ktorého sa dá spraviť faktúra. ' + (admin ? 'Vyberte trénera a mesiac (predvolene minulý). ' : 'Vyberte mesiac (predvolene minulý) — vidíte vždy len svoje tréningy. ') + 'Počítajú sa <b>len tréningy, ktoré už skončili</b>; predbežné, zrušené a ešte neodohrané sa nezapočítajú (pod výkazom je poznámka, koľko ich ostalo bokom). Hodiny sú presné (2 h 15 min = 2,25) a zoradené po dňoch. <b>Tréningy Vertigo a súkromné sú oddelené</b> a nesčítavajú sa — súkromné platí klient priamo vám. Tlačidlom <b>Stiahnuť CSV</b> dostanete súbor do tabuľky, tlačidlom <b>Tlačiť / uložiť ako PDF</b> vytlačíte výkaz, alebo ho vo výbere tlačiarne uložíte ako PDF. Ak tréning vo výkaze chýba, skontrolujte, či je potvrdený a či už skončil.</p>' +
-      (admin ? '<p>Recepcia a majiteľ vidia aj <b>Prehľad</b> (hodiny a export do CSV), <b>Všetci tréneri</b> (tréningy Vertigo všetkých trénerov, majiteľ tu značí platby) a <b>Zmeny</b> (kto čo zmenil: samostatne zmeny trénerov, recepcie, majiteľa a tímu; červené je spätná zmena po začiatku tréningu).</p>' : '')]);
-    if(admin) S.push(['Tím', false, '<p>V záložke <b>Tím</b> sa pridávajú a upravujú ľudia, ich úloha (majiteľ, recepcia, tréner) a prístup. Zmena prístupu platí hneď.</p>']);
+      (admin ? '<p>Admin a majiteľ vidia aj <b>Prehľad</b> (hodiny a export do CSV), <b>Všetci tréneri</b> (tréningy Vertigo všetkých trénerov, majiteľ tu značí platby) a <b>Zmeny</b> (kto čo zmenil: samostatne zmeny trénerov, adminov, majiteľa a tímu; červené je spätná zmena po začiatku tréningu).</p>' : '')]);
+    if(admin) S.push(['Tím', false, '<p>V záložke <b>Tím</b> sa pridávajú a upravujú ľudia, ich úloha (majiteľ, admin, tréner) a prístup. Zmena prístupu platí hneď.</p>']);
     S.push(['Obnoviť', false,
       '<p>Tlačidlo <b>Obnoviť</b> (v úzkom okne ikona so šípkami v kruhu) načíta aktuálny stav zo servera — použite ho, ak podozrievate, že vidíte staré údaje alebo keď niečo nefunguje ako má. Ak je medzitým zverejnená novšia verzia stránky, načíta aj tú. Tlačidlo <b>Účet</b> (ikona osoby) ukrýva <b>Odhlásiť</b> a <b>Odhlásiť všade</b>.</p>']);
     S.push(['Ochrana súkromia', false,
@@ -5906,7 +6000,7 @@
     safePost({op:'login', idToken:googleToken}).then(function(d){
       loginPending = false; traceLogin('server: ' + (d.ok ? 'prihlásené' : d.error + (d.unreadable ? ' (nečitateľná odpoveď)' : '')));
       if(d.ok){ clearTrace(); return applyLoad(d); }
-      if(d.error==='denied') return leave('Tento účet nie je v zozname tímu. Požiadajte recepciu o pridanie.');
+      if(d.error==='denied') return leave('Tento účet nie je v zozname tímu. Požiadajte admina o pridanie.');
       if(d.error==='bad_token') return leave('Google prihlásenie sa nepodarilo overiť. Skúste to znova.');
       if(d.error==='outdated') return;
       showGate('Spojenie zlyhalo. Skúste to znova.'); if(STANDALONE) initGoogle();   // after a redirect sign-in no button is on screen yet
@@ -5932,10 +6026,13 @@
   // ---------- Recepcia: shifts at the reception desk ----------
   // Separate from the trainings on purpose (own server tab "Reception", own ops: shifts / shiftsave / recflag), so none of the
   // training machinery above can be disturbed by it. One shift = one person from – to. Hours for the report = shifts that have ended.
-  var REC_OPEN = 7*60, REC_CLOSE = 22*60;   // the desk's day for now (7:00–22:00); later this comes from the opening hours
+  var REC_OPEN = 7*60, REC_CLOSE = 22*60 + 30;   // the calendar's day: 7:00–22:30 (earlier only if a shift starts earlier; never later)
   var REC_COLORS = ['blue','orange','green','purple','teal','pink','red','yellow'];
+  var REC_PCOLORS = ['blue','green','purple','teal','yellow','indigo','brown','cyan','slate','lime','orange','pink'];   // "Farba podľa osoby" (no red: red = open)
   var rec = {enabled:null, shifts:[], people:[], roster:[], covFrom:'', covTo:'', busy:false, again:null, err:'', hours:null, hoursTab:true, sub:'week', mode:'week', anchor:TODAY, follow:true, onlyMine:false, onlyTodo:false, inflight:0, flashId:'', pattern:[], patternTab:true, brushOn:false, brushPid:'', loadedAt:0, landed:false, pending:null, phone:isPhoneList(), list:false};
   try{ rec.list = localStorage.getItem('rozpis_rec_list') === '1'; rec.phone = isPhoneList() || rec.list; }catch(e){}
+  rec.dayNotes = []; rec.dayNotesTab = null; rec.deskMonth = ''; rec.byPerson = false;
+  try{ rec.byPerson = localStorage.getItem('rozpis_rec_byp') === '1'; }catch(e){}
   var recTabBtn = document.getElementById('recTabBtn'), recView = document.getElementById('view-reception');
   var shiftOverlay = document.getElementById('shiftOverlay'), shEditing = null, shDown = false;
 
@@ -5948,12 +6045,44 @@
   function recCanEdit(sh){ return recCanWrite() && (recIsAdmin() || !recLocked(sh)); }   // anybody on the desk may change an unfinished shift (also somebody else's); a finished one only recepcia / owner
   function recColor(pid){
     var ids = rec.people.map(function(p){ return p.id; }).sort(), at = ids.indexOf(pid);
-    if(at >= 0) return REC_COLORS[at % REC_COLORS.length];
-    var h = 0, s = String(pid); for(var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return REC_COLORS[h % REC_COLORS.length];   // somebody no longer on the desk
+    if(at >= 0) return REC_PCOLORS[at % REC_PCOLORS.length];
+    var h = 0, s = String(pid); for(var i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) >>> 0; return REC_PCOLORS[h % REC_PCOLORS.length];   // somebody no longer on the desk
   }
-  // a tile's colour: by kind of shift (main = blue, support = green) or by person
-  function recAutoColor(kind){ return kind === 'support' ? 'green' : 'blue'; }
-  function recTileColor(s){ return s.color || recAutoColor(s.kind); }   // an own colour wins
+  // a tile's colour: by kind of shift (main = pink, support = orange) or, with "Farba podľa osoby", by person
+  function recAutoColor(kind){ return kind === 'support' ? 'orange' : 'pink'; }
+  function recTileColor(s){ return s.color || (rec.byPerson && s.personId ? recColor(s.personId) : recAutoColor(s.kind)); }   // an own colour wins
+
+  // ---- notes per day (tab DayNotes): who cannot work (out) or maybe can (maybe + note); without a person: how the day counts in the Výkaz ----
+  function recNotesOn(date){
+    return rec.dayNotes.filter(function(n){ return n.date === date && n.personId; })
+      .sort(function(a, b){ return a.kind !== b.kind ? (a.kind === 'out' ? -1 : 1) : a.personName.localeCompare(b.personName); });
+  }
+  function recAway(pid, date){ return rec.dayNotes.filter(function(n){ return n.date === date && n.personId === pid; })[0] || null; }
+  function recAwayTxt(n){ return !n ? '' : n.kind === 'out' ? 'nemôže' : 'možno' + (n.note ? ' (' + n.note + ')' : ''); }
+  function recNotesTake(d){
+    if(!d || !d.from || !d.to || !d.dayNotes) return;
+    rec.dayNotes = rec.dayNotes.filter(function(n){ return n.date < d.from || n.date > d.to; }).concat(d.dayNotes);
+    if(d.dayNotesTab !== undefined) rec.dayNotesTab = d.dayNotesTab;
+  }
+  function recNotesHtml(date){
+    var hol = ''; try{ hol = recHolidays(Number(date.slice(0, 4)))[date] || ''; }catch(e){}
+    return (hol ? '<span class="nd hol">' + esc(hol) + '</span>' : '') + recNotesOn(date).map(function(n){
+      return '<span class="nd ' + n.kind + '" title="' + esc(n.personName + ': ' + recAwayTxt(n)) + '">' + (n.kind === 'out' ? '✕ ' : '? ') + esc(n.personName) + (n.kind === 'maybe' && n.note ? ' – ' + esc(n.note) : '') + '</span>';
+    }).join('');
+  }
+  function recNoteCan(date){ return recCanWrite() && (recIsAdmin() || (date >= TODAY && rec.people.some(function(p){ return p.id === me.id; }))); }
+  // items: [{date, personId, kind, note}] (kind '' = remove); done(ok)
+  function recNotesSave(items, done){
+    var ds = items.map(function(x){ return x.date; }).sort();
+    track('rec_daynote_save');
+    safePost({op:'daynotesave', items:items, from:ds[0], to:ds[ds.length - 1]}).then(function(d){
+      if(d && d.error === 'outdated'){ if(done) done(false); return; }
+      if(isAuthError(d)) return leave('Prihlásenie vypršalo. Prihláste sa znova.');
+      if(d && d.ok){ recNotesTake(d); recDrawWeek(); if(!document.getElementById('rec-report').hidden) recDrawReport(); if(done) done(true); return; }
+      toast(!d || d.error === 'network' || d.error === 'server' ? 'Spojenie zlyhalo — skús Uložiť znova.' : d.error === 'bad_op' ? 'Server ešte nepozná poznámky k dňom — treba nahrať novú verziu servera.' : (d.message || 'Nepodarilo sa uložiť.'), 6000);
+      if(done) done(false);
+    });
+  }
   function recN(n, w){ return n + ' ' + (n === 1 ? w[0] : (n < 5 ? w[1] : w[2])); }
   function recHM(min){ return ('0' + Math.floor(min/60)).slice(-2) + ':' + ('0' + (min % 60)).slice(-2); }
   function recPersonName(id){
@@ -6016,6 +6145,7 @@
     if(rec.enabled){
       var f = d.from, t = d.to;
       rec.shifts = rec.shifts.filter(function(s){ return s.date < f || s.date > t; }).concat(d.shifts || []);
+      recNotesTake(d);
       if(!keep){ rec.covFrom = f; rec.covTo = t; }
       rec.loadedAt = Date.now();
     }
@@ -6083,12 +6213,29 @@
     function by(a, b){ return a.date === b.date ? toMin(a.start) - toMin(b.start) : a.date.localeCompare(b.date); }
     return {open:o.sort(by), tbc:c.sort(by)};
   }
+  // what needs attention, month by month: {order:['2026-12', …], bym:{'2026-12':{o, t, first}}}
+  function recTodoMonths(){
+    var td = recTodo(), bym = {}, order = [];
+    td.open.concat(td.tbc).forEach(function(s){
+      var k = s.date.slice(0, 7), x = bym[k];
+      if(!x){ x = bym[k] = {o:0, t:0, first:s}; order.push(k); }
+      if(s.open) x.o++; else x.t++;
+      if(s.date < x.first.date || (s.date === x.first.date && toMin(s.start) < toMin(x.first.start))) x.first = s;
+    });
+    order.sort();
+    return {order:order, bym:bym, td:td};
+  }
+  function recMonthName(k){ var n = MONTH_FULL[Number(k.slice(5, 7)) - 1] || k; return n.charAt(0).toUpperCase() + n.slice(1) + (k.slice(0, 4) !== TODAY.slice(0, 4) ? ' ' + k.slice(0, 4) : ''); }
   function recDrawTodo(){
     var box = document.getElementById('recTodo'), td = recTodo();
     if(rec.enabled === null || (!td.open.length && !td.tbc.length)){ box.hidden = true; box.innerHTML = ''; box.classList.remove('float'); document.getElementById('recTodoWrap').style.minHeight = ''; return; }
     box.hidden = false; box.className = 'rec-todo' + (td.open.length ? '' : ' tbc-only');
-    box.innerHTML = '<span>' + (td.open.length ? '⚠ <b>' + recN(td.open.length, ['voľná', 'voľné', 'voľných']) + '</b>' : '') +
-      (td.open.length && td.tbc.length ? ' · ' : '') + (td.tbc.length ? '<b>' + td.tbc.length + '</b> na potvrdenie' : '') + '</span>' +
+    var ms = recTodoMonths();
+    box.innerHTML = '<span class="rec-tm-list">' + (td.open.length ? '⚠ ' : '') + ms.order.map(function(k){
+        var x = ms.bym[k];
+        return '<button type="button" class="rec-tm' + (x.o ? '' : ' t') + '" data-tm="' + k + '" title="Prejsť na prvú v tomto mesiaci"><b>' + esc(recMonthName(k)) + ':</b> ' +
+          (x.o ? recN(x.o, ['voľná', 'voľné', 'voľných']) : '') + (x.o && x.t ? ' · ' : '') + (x.t ? x.t + ' na potvrdenie' : '') + '</button>';
+      }).join('') + '</span>' +
       '<span class="rec-todo-nav"><button type="button" class="btn btn-sm" data-todo="-1" title="Predošlá" aria-label="Predošlá">‹</button><button type="button" class="btn btn-sm" data-todo="1" title="Ďalšia" aria-label="Ďalšia">›</button></span>';
     recFloat();
   }
@@ -6104,6 +6251,13 @@
   window.addEventListener('scroll', recFloat, {passive:true});
   // ‹ › walk through everything that needs attention (open and unclear ones together, by date) and go round at the ends
   document.getElementById('recTodo').addEventListener('click', function(e){
+    var tm = e.target.closest('[data-tm]');
+    if(tm){
+      var mx = recTodoMonths().bym[tm.dataset.tm]; if(!mx) return;
+      track('rec_todo_month'); rec.anchor = mx.first.date; rec.follow = true; rec.flashId = mx.first.id; recDrawWeek();
+      if(rec.phone) setTimeout(function(){ recScrollTo(mx.first.date, true); }, 0);
+      return;
+    }
     var b = e.target.closest('[data-todo]'); if(!b) return;
     var td = recTodo(), list = td.open.concat(td.tbc).sort(function(a, c){ return a.date === c.date ? toMin(a.start) - toMin(c.start) : a.date.localeCompare(c.date); }); if(!list.length) return;
     var ds = recDates(), first = ds[0], last = ds[ds.length - 1], t;
@@ -6131,11 +6285,28 @@
     else { var d = new Date(rec.anchor + 'T00:00:00'); d.setDate(1); d.setMonth(d.getMonth() + dir); var iso = isoOf(d); rec.anchor = iso.slice(0, 7) === TODAY.slice(0, 7) ? TODAY : iso; }
     rec.follow = true; recDrawWeek();
   }
-  var REC_LANE = 62, REC_PAD = 8, REC_LABEL = 76;
+  var REC_LANE = 42, REC_PAD = 6, REC_LABEL = 76;
+  // the width a tile needs for its name (15px bold) and time (12.5px), measured once per text
+  var recFitCv = null, recFitMemo = {};
+  function recTextW(s){
+    var n = (s.tbc ? '? ' : '') + (s.open ? 'VOĽNÉ' : (s.personName || '')), t = s.start + '–' + s.end, k = n + '|' + t;
+    if(recFitMemo[k] !== undefined) return recFitMemo[k];
+    if(!recFitCv) recFitCv = document.createElement('canvas');
+    var cx = recFitCv.getContext('2d'), ff = getComputedStyle(document.body).fontFamily;
+    cx.font = '800 15px ' + ff; var nw = cx.measureText(n).width + (s.tbc ? 8 : 0);
+    cx.font = '600 12.5px ' + ff; var tw = cx.measureText(t).width;
+    return (recFitMemo[k] = Math.ceil(Math.max(nw, tw)) + 18);   // + padding and border
+  }
+  // pixels per hour so that every loaded shift's text fits its tile: the shortest shifts decide; at least 28
+  function recFitPxh(){
+    var best = 28;
+    rec.shifts.forEach(function(s){ var h = (toMin(s.end) - toMin(s.start)) / 60; if(h > 0) best = Math.max(best, recTextW(s) / h); });
+    return Math.ceil(best);
+  }
   function recPlace(){
     var nav = document.getElementById('recNav'), pin = document.getElementById('recPin'), bar = document.getElementById('recBar'), strip = document.getElementById('recStrip');
     if(rec.phone){ if(nav.parentNode !== pin) pin.insertBefore(nav, strip); }
-    else if(nav.parentNode !== bar) bar.insertBefore(nav, bar.firstChild);
+    else if(nav.parentNode.id !== 'recBarView') document.getElementById('recBarView').insertBefore(nav, document.getElementById('recBarView').firstChild);
   }
   function recStrip(dates){
     var box = document.getElementById('recStrip'); box.innerHTML = '';
@@ -6174,9 +6345,16 @@
       if(!rec.busy && !rec.err) recFetch(addDays(TODAY, -35), addDays(TODAY, 120));
       return;
     }
-    var td = recTodo(), n = td.open.length + td.tbc.length;
+    var ms = recTodoMonths(), td = ms.td, n = td.open.length + td.tbc.length;
     if(btn) btn.textContent = 'Recepcia' + (n ? ' ' + n : '');
-    help.textContent = 'Smeny od dnes do ' + fmtShortDate(rec.covTo) + '. Kliknutím otvoríte smenu.';
+    help.textContent = 'Smeny od dnes do ' + fmtShortDate(rec.covTo) + ', po mesiacoch. Kliknutím otvoríte smenu.';
+    if(rec.deskMonth && !ms.bym[rec.deskMonth]) rec.deskMonth = '';
+    var cur = rec.deskMonth || ms.order[0] || '';
+    var tabs = ms.order.length ? '<div class="tabs" style="padding:3px; margin-bottom:10px; flex-wrap:wrap; display:inline-flex;">' + ms.order.map(function(k){
+      var x = ms.bym[k];
+      return '<button class="tab' + (k === cur ? ' active' : '') + '" type="button" data-dm="' + k + '">' + esc(recMonthName(k)) + ' <span style="color:' + (x.o ? 'var(--danger)' : 'var(--warning)') + '; font-weight:800;">' + (x.o + x.t) + '</span></button>';
+    }).join('') + '</div>' : '';
+    td = {open:td.open.filter(function(s){ return s.date.slice(0, 7) === cur; }), tbc:td.tbc.filter(function(s){ return s.date.slice(0, 7) === cur; })};
     function rows(list, tag){
       var last = '';
       return list.map(function(x){
@@ -6188,14 +6366,24 @@
     var html = '';
     if(td.open.length) html += '<div class="report-sect-h">Voľné – treba obsadiť (' + td.open.length + ')</div>' + rows(td.open, '');
     if(td.tbc.length) html += '<div class="report-sect-h">Na potvrdenie (' + td.tbc.length + ')</div>' + rows(td.tbc, '? overiť');
-    wrap.innerHTML = html || '<div class="agenda-empty">Všetko je obsadené a potvrdené ✓</div>';
+    wrap.innerHTML = html ? tabs + html : '<div class="agenda-empty">Všetko je obsadené a potvrdené ✓</div>';
   }
-  document.getElementById('deskList').addEventListener('click', function(e){ var r = e.target.closest('.flag-row'); if(r) recOpenDialog(r.dataset.id); });
+  document.getElementById('deskList').addEventListener('click', function(e){
+    var dm = e.target.closest('[data-dm]'); if(dm){ rec.deskMonth = dm.dataset.dm; drawDesk(); return; }
+    var r = e.target.closest('.flag-row'); if(r) recOpenDialog(r.dataset.id);
+  });
   function recDrawWeek(){
     var box = document.getElementById('recGrid'), dates = recDates(), i;
     document.getElementById('view-reception').classList.toggle('rec-narrow', rec.phone);
-    document.getElementById('recListBtn').classList.toggle('btn-primary', rec.list);
-    document.getElementById('recMonthBtn').hidden = !(recIsAdmin() && !READ_ONLY);
+    var adm = recIsAdmin() && !READ_ONLY;
+    ['recMonthBtn', 'recPatBtn', 'recBlockBtn', 'recHoursBtn'].forEach(function(id){ document.getElementById(id).hidden = !adm; });
+    var onDeskMe = !!me && rec.people.some(function(p){ return p.id === me.id; }), awb = document.getElementById('recAwayBtn');
+    awb.hidden = !(recCanWrite() && (onDeskMe || recIsAdmin())); awb.textContent = recIsAdmin() ? '📅 Kto kedy nemôže' : '📅 Kedy nemôžem';
+    document.getElementById('recByPerson').checked = rec.byPerson;
+    document.getElementById('recLegColors').innerHTML = rec.byPerson
+      ? rec.people.slice().sort(function(a, b){ return a.name.localeCompare(b.name); }).map(function(p){ return '<span class="rec-leg"><i style="background:var(--swatch-' + recColor(p.id) + ');"></i> ' + esc(p.name) + '</span>'; }).join('') + ' '
+      : '<span class="rec-leg"><i class="lg-primary"></i> hlavná</span><span class="rec-leg"><i class="lg-support"></i> podporná</span>';
+    document.getElementById('recMoreBtn').hidden = !adm;
     document.getElementById('recBrushBtn').hidden = !recCanWrite();
     document.getElementById('recBrushBtn').classList.toggle('btn-primary', rec.brushOn);
     recPlace();
@@ -6203,9 +6391,7 @@
     document.getElementById('recOnlyMine').checked = rec.onlyMine;
     document.getElementById('recOnlyTodo').checked = rec.onlyTodo;
     recDrawTodo(); recDrawBrush();
-    document.querySelectorAll('#recMode .tab').forEach(function(b){ b.classList.toggle('active', b.dataset.mode === rec.mode); });
-    document.getElementById('recHoursBtn').hidden = !(recIsAdmin() && !READ_ONLY);
-    document.getElementById('recBlockBtn').hidden = !(recIsAdmin() && !READ_ONLY);
+    document.querySelectorAll('#recMode .tab').forEach(function(b){ b.classList.toggle('active', b.dataset.mode === (rec.list ? 'list' : rec.mode)); });
     if(rec.enabled === null){ box.innerHTML = '<div class="agenda-empty">' + (rec.err ? esc(rec.err) : 'Načítavam smeny…') + '</div>'; return; }
     var first = dates[0], last = dates[dates.length - 1];
     if(!recCovered(first, last)){ box.innerHTML = '<div class="agenda-empty">Načítavam…</div>'; recEnsure(addDays(first, -14), addDays(last, 28), recDrawWeek); return; }
@@ -6216,9 +6402,10 @@
         var list = recVisible(date), dn = recDayNote(date);
         return '<div class="rec-lh' + (date === TODAY ? ' today' : '') + '" data-d="' + date + '"><span>' + esc(fmtReportDate(date)) + (dn ? '<small style="color:var(--danger); font-weight:700;">' + esc(dn) + '</small>' : '') + '</span>' +
           (recCanWrite() ? '<button class="btn btn-sm" type="button" data-add="' + date + '">+ Smena</button>' : '') + '</div>' +
+          (function(){ var nh = recNotesHtml(date); return nh ? '<div class="rec-li ndrow' + (recNoteCan(date) ? '' : ' closed') + '" data-nd="' + date + '">' + nh + '</div>' : ''; })() +
           blocksOnDate(date).map(function(b){ return '<div class="rec-li closed blk" data-block-id="' + esc(b.id) + '">🚫 <b>' + (b.allDay ? 'Celý deň' : b.start + '–' + blockEnd(b)) + '</b><span>' + esc(b.label) + '</span></div>'; }).join('') +
           ((recDay(date).closed || blocksOnDate(date).some(function(b){ return b.allDay; })) && !list.length ? (recDay(date).closed ? '<div class="rec-li closed">Zatvorené</div>' : '') : list.length ? list.map(function(s){
-            return '<div class="rec-li' + (s.personId === me.id ? ' mine' : '') + (s.open ? ' open' : '') + (s.id === rec.flashId ? ' flash' : '') + '" data-id="' + esc(s.id) + '"><span class="rec-dot" style="' + (s.open ? 'border:2px dashed var(--danger);' : 'background:var(--swatch-' + recTileColor(s) + ');') + '"></span><b>' + s.start + '–' + s.end + '</b><span>' + (s.open ? 'VOĽNÉ – obsadiť' : esc(s.personName)) + '</span>' +
+            return '<div class="rec-li' + (s.personId === me.id ? ' mine' : '') + (s.open ? ' open' : '') + (s.id === rec.flashId ? ' flash' : '') + '" data-id="' + esc(s.id) + '"><span class="rec-dot" style="' + (s.open ? 'background:#fff;' : 'background:var(--swatch-' + recTileColor(s) + ');') + '"></span><b>' + s.start + '–' + s.end + '</b><span>' + (s.open ? 'VOĽNÉ – obsadiť' : esc(s.personName)) + '</span>' +
               (s.tbc ? '<span class="rec-tag">? overiť</span>' : '') + (s.notes ? '<small>' + esc(s.notes) + '</small>' : '') + '</div>';
           }).join('') : '<div class="rec-li none">' + (rec.onlyMine || rec.onlyTodo ? 'Nič nezodpovedá zvolenému filtru' : 'Nikto') + '</div>');
       }).join('') + '</div><button type="button" class="btn agenda-step" data-step="1">Ďalší týždeň ›</button>';
@@ -6226,23 +6413,23 @@
       if(rec.follow){ rec.follow = false; var tgt = dates.indexOf(TODAY) >= 0 ? TODAY : dates[0]; setTimeout(function(){ recScrollTo(tgt, false); }, 0); }
       return;
     }
-    // the visible hours: the desk's day, widened when a shift reaches outside it, but never before 7:00 or after 22:00;
-    // the hours are always squeezed into the width of the screen (no sideways scrolling)
+    // the visible hours: the desk's day, widened when a shift reaches outside it, but never before 7:00; the end is always 22:30.
+    // Width: just enough for the shortest shifts' name and time (recFitPxh), never wider than the screen; the rest is the notes column
     var lo = 1440, hi = 0;
     dates.forEach(function(d){ var dh = recDay(d); if(!dh.closed){ lo = Math.min(lo, Math.floor(dh.open / 60) * 60); hi = Math.max(hi, Math.ceil(dh.close / 60) * 60); } });
     if(lo >= hi){ lo = REC_OPEN; hi = REC_CLOSE; }   // every day of the view is closed: still show a usual day
     dates.forEach(function(d){ recVisible(d).forEach(function(s){ lo = Math.min(lo, Math.floor(toMin(s.start) / 60) * 60); hi = Math.max(hi, Math.ceil(toMin(s.end) / 60) * 60); }); });
-    lo = Math.max(lo, REC_OPEN); hi = Math.min(hi, REC_CLOSE); if(hi - lo < 120){ lo = REC_OPEN; hi = REC_CLOSE; }
+    lo = Math.max(lo, REC_OPEN); hi = REC_CLOSE; if(hi - lo < 120) lo = REC_OPEN;
     recW = box.clientWidth;
-    var hours = (hi - lo) / 60, avail = Math.max(300, (box.clientWidth || 900) - REC_LABEL - 2);
-    var pxh = avail / hours, bodyW = Math.floor(hours * pxh);
+    var hours = (hi - lo) / 60, full = Math.max(460, (box.clientWidth || 900) - REC_LABEL - 2), NOTES_MIN = 120, NOTES_MAX = 340;
+    var pxh = Math.min(recFitPxh(), (full - NOTES_MIN) / hours), bodyW = Math.floor(hours * pxh), notesW = Math.max(NOTES_MIN, Math.min(NOTES_MAX, full - bodyW));
     function xOf(min){ return (min - lo) / 60 * pxh; }
     var nm = new Date().getHours() * 60 + new Date().getMinutes();
     var ruler = '<div class="hrow hrow-ruler rec-ruler"><div class="hrow-label"></div><div class="hrow-body">';
     for(var m = Math.ceil(lo / 60) * 60; m <= hi; m += (pxh < 54 ? 120 : 60)) ruler += '<div class="hour-label" style="left:' + xOf(m) + 'px;' + (m === hi ? ' transform:translate(-100%,-50%);' : '') + '">' + recHM(m) + '</div>';
     var todayShown = dates.indexOf(TODAY) >= 0 && nm >= lo && nm <= hi;
     if(todayShown) ruler += '<div class="rec-now-tag" style="left:' + xOf(nm) + 'px;">' + recHM(nm) + '</div>';
-    ruler += '</div></div>';
+    ruler += '</div><div class="rec-notes ro">Kto nemôže</div></div>';
     var rows = dates.map(function(date, idx){
       var d = new Date(date + 'T00:00:00'), sep = '';
       if(rec.mode === 'month' && (idx === 0 || d.getDay() === 1)){
@@ -6255,7 +6442,7 @@
       if(dh.closed) shut += '<div class="rec-closed" style="left:0; width:' + bodyW + 'px;">Zatvorené</div>';
       else {
         if(dh.open > lo) shut += '<div class="rec-closed" style="left:0; width:' + xOf(Math.min(dh.open, hi)) + 'px;"></div>';
-        if(dh.close < hi) shut += '<div class="rec-closed" style="left:' + xOf(Math.max(dh.close, lo)) + 'px; width:' + (bodyW - xOf(Math.max(dh.close, lo))) + 'px;"></div>';
+        if(dh.close < Math.min(hi, 22*60)) shut += '<div class="rec-closed" style="left:' + xOf(Math.max(dh.close, lo)) + 'px; width:' + (bodyW - xOf(Math.max(dh.close, lo))) + 'px;"></div>';
       }
       var bb = '';
       blocksOnDate(date).forEach(function(b){   // blocked time (holiday, closed for works …): the same blocks as in the trainings calendar
@@ -6270,18 +6457,19 @@
       var tiles = pk.items.map(function(x){
         var s = x.s, c = recTileColor(s), a = Math.max(toMin(s.start), lo), b = Math.min(toMin(s.end), hi), w = (b - a) / 60 * pxh;
         if(b <= a) return '';
-        var roomy = w >= 96, can = recCanEdit(s);
+        var roomy = w >= recTextW(s) + 84, can = recCanEdit(s);
         return '<div class="session-block rec-sb' + (s.personId === me.id ? ' mine' : '') + (recEnded(s) ? ' past' : '') + (s.open ? ' open' : '') + (s.tbc ? ' tbc' : '') + (s._pend ? ' pend' : '') + (s.id === rec.flashId ? ' flash' : '') + '" data-id="' + esc(s.id) + '" style="left:' + xOf(a) + 'px; width:' + w + 'px; top:' + (x.lane * REC_LANE) + 'px; height:' + (REC_LANE - 4) + 'px; background-color:var(--swatch-' + c + '); color:var(--swatch-' + c + '-ink);" title="' + esc((s.open ? 'VOĽNÉ ' : s.personName + ' ') + s.start + '–' + s.end + (s.tbc ? ' · na potvrdenie' : '') + (s.notes ? ' · ' + s.notes : '')) + '">' +
-          '<div class="sb-type"><span class="sb-time">' + s.start + '–' + s.end + '</span> &middot; ' + (s.open ? 'VOĽNÉ' : esc(s.personName)) + '</div>' + (s.notes ? '<div class="sb-trainers">' + esc(s.notes) + '</div>' : '') +
-          (roomy ? (s.open ? '<span class="rec-pill">obsadiť</span>' + (can && !s._pend ? '<span class="rec-x" data-drop="' + esc(s.id) + '" title="Túto smenu netreba obsadiť – odstrániť">✕ netreba</span>' : '') : (s.tbc ? '<span class="rec-pill">? overiť</span>' : '')) : '') + '</div>';
+          '<div class="rec-n">' + (s.tbc ? '<span class="rec-q" title="na potvrdenie">?</span>' : '') + (s.open ? 'VOĽNÉ' : esc(s.personName)) + '</div><div class="rec-t">' + s.start + '–' + s.end + (s.notes ? ' · ' + esc(s.notes) : '') + '</div>' +
+          (roomy && s.open && can && !s._pend ? '<span class="rec-x" data-drop="' + esc(s.id) + '" title="Túto smenu netreba obsadiť – odstrániť">✕ netreba</span>' : '') + '</div>';
       }).join('');
       var now = '';
       if(date === TODAY && todayShown) now = '<div class="rec-now-past" style="width:' + xOf(nm) + 'px;"></div><div class="rec-now" style="left:' + xOf(nm) + 'px;"></div>';
       return sep + '<div class="hrow cal-dayrow' + (dates.length > 1 && idx % 2 ? ' day-alt' : '') + (dates.length > 1 && date === TODAY ? ' is-today' : '') + '">' +
         '<div class="hrow-label"><span class="hrl-dow">' + weekdayShort(d) + '</span>' + d.getDate() + '/' + (d.getMonth() + 1) + recDayBadges(date) + '</div>' +
-        '<div class="hrow-body" data-date="' + date + '" style="height:' + (pk.lanes * REC_LANE + REC_PAD) + 'px;">' + shut + bb + gaps + tiles + now + '</div></div>';
+        '<div class="hrow-body" data-date="' + date + '" style="height:' + (pk.lanes * REC_LANE + REC_PAD) + 'px;">' + shut + bb + gaps + tiles + now + '</div>' +
+        '<div class="rec-notes' + (recNoteCan(date) ? '' : ' ro') + '" data-nd="' + date + '">' + recNotesHtml(date) + (recNoteCan(date) ? '<span class="nd-add">+ kto nemôže</span>' : '') + '</div></div>';
     }).join('');
-    box.innerHTML = '<div class="cal-grid-wrap rec-wrap" id="recWrap" style="display:flex; --hour-px:' + pxh + 'px; --body-w:' + bodyW + 'px; --rows-w:' + (bodyW + REC_LABEL) + 'px; --grid-off:' + (((60 - (lo % 60)) % 60) / 60 * pxh) + 'px;"><div class="cal-scroll" id="recScroll" style="overflow:visible;"><div class="cal-rows">' + ruler + rows + '</div></div></div>';
+    box.innerHTML = '<div class="cal-grid-wrap rec-wrap" id="recWrap" style="display:flex; --hour-px:' + pxh + 'px; --body-w:' + bodyW + 'px; --rows-w:' + (bodyW + REC_LABEL + notesW) + 'px; --notes-w:' + notesW + 'px; --grid-off:' + (((60 - (lo % 60)) % 60) / 60 * pxh) + 'px;"><div class="cal-scroll" id="recScroll" style="overflow:visible;"><div class="cal-rows">' + ruler + rows + '</div></div></div>';
     var sc = document.getElementById('recScroll');
     sc.dataset.lo = lo; sc.dataset.pxh = pxh;
     rec.follow = false;
@@ -6289,6 +6477,7 @@
   }
   document.getElementById('recGrid').addEventListener('click', function(e){
     var dr = e.target.closest('[data-drop]'); if(dr){ recDropOpen(dr.dataset.drop); return; }
+    var ndc = e.target.closest('[data-nd]'); if(ndc){ if(recNoteCan(ndc.dataset.nd)) ndOpen(ndc.dataset.nd); return; }
     var el = e.target.closest('.rec-sb, .rec-li[data-id]');
     if(el){
       if(rec.brushOn && rec.brushPid){ var bs = rec.shifts.filter(function(x){ return x.id === el.dataset.id; })[0]; if(bs && bs.open && !bs._tmp && recCanEdit(bs)){ recBrushAssign(bs); return; } }
@@ -6303,16 +6492,32 @@
       recOpenNew(body.dataset.date, recHM(Math.max(0, Math.min(min, 23 * 60 + 30))));
     }
   });
-  document.getElementById('recListBtn').addEventListener('click', function(){   // narrow list instead of the calendar on a wide screen; remembered in this browser
-    rec.list = !rec.list; try{ localStorage.setItem('rozpis_rec_list', rec.list ? '1' : '0'); }catch(x){}
-    track('rec_list_' + (rec.list ? 'on' : 'off')); rec.phone = isPhoneList() || rec.list; rec.follow = true; recDrawWeek();
-    if(rec.phone) setTimeout(function(){ recScrollTo(dates0(), false); }, 0);
-  });
   function dates0(){ var ds = recDates(); return ds.indexOf(TODAY) >= 0 ? TODAY : ds[0]; }
   document.getElementById('recPrev').addEventListener('click', function(){ recStep(-1); });
   document.getElementById('recNext').addEventListener('click', function(){ recStep(1); });
+  document.getElementById('recByPerson').addEventListener('change', function(){
+    rec.byPerson = this.checked; try{ localStorage.setItem('rozpis_rec_byp', rec.byPerson ? '1' : '0'); }catch(x){}
+    track('rec_byperson_' + (rec.byPerson ? 'on' : 'off')); recDrawWeek();
+  });
   document.getElementById('recToday').addEventListener('click', function(){ rec.anchor = TODAY; rec.follow = true; recDrawWeek(); });
-  document.getElementById('recMode').addEventListener('click', function(e){ var b = e.target.closest('.tab'); if(!b) return; rec.mode = b.dataset.mode; rec.follow = true; track('rec_mode_' + rec.mode); recDrawWeek(); });
+  document.getElementById('recMode').addEventListener('click', function(e){
+    var b = e.target.closest('.tab'); if(!b) return;
+    var m = b.dataset.mode, wasList = rec.list;
+    if(m === 'list') rec.list = true; else { rec.list = false; rec.mode = m; }
+    if(rec.list !== wasList){ try{ localStorage.setItem('rozpis_rec_list', rec.list ? '1' : '0'); }catch(x){} }
+    rec.phone = isPhoneList() || rec.list; rec.follow = true; track(m === 'list' ? 'rec_list_on' : 'rec_mode_' + m); recDrawWeek();
+    if(m === 'list' && rec.phone) setTimeout(function(){ recScrollTo(dates0(), false); }, 0);
+  });
+  // "Viac ▾": the rarely used admin actions
+  (function(){
+    var btn = document.getElementById('recMoreBtn'), menu = document.getElementById('recMoreMenu');
+    function shut(){ menu.hidden = true; btn.setAttribute('aria-expanded', 'false'); }
+    btn.addEventListener('click', function(e){ e.stopPropagation(); menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', menu.hidden ? 'false' : 'true'); });
+    menu.addEventListener('click', shut);
+    document.addEventListener('click', function(e){ if(!menu.hidden && !e.target.closest('#recMoreWrap')) shut(); });
+    document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !menu.hidden) shut(); });
+  })();
+  document.getElementById('recPatBtn').addEventListener('click', function(){ track('rec_pattern_open'); patOpen(); });
   document.getElementById('recOnlyMine').addEventListener('change', function(){ rec.onlyMine = this.checked; recDrawWeek(); });
   document.getElementById('recOnlyTodo').addEventListener('change', function(){ rec.onlyTodo = this.checked; recDrawWeek(); });
   document.getElementById('recAdd').addEventListener('click', function(){ var ds = recDates(); recOpenNew(ds.indexOf(TODAY) >= 0 ? TODAY : ds[0]); });
@@ -6403,7 +6608,20 @@
     f.person.innerHTML = '<option value="">— voľné (treba obsadiť) —</option>' + list.map(function(p){ return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join('');
     f.person.value = selectedId || '';
     f.person.disabled = !!locked;
+    setTimeout(shAwayMark, 0);
   }
+  // who has the shift's date marked "nemôže" / "možno": in the list of people and as a warning under it
+  function shAwayMark(){
+    var f = shRefs(), date = f.date.value, box = document.getElementById('shAway');
+    Array.from(f.person.options).forEach(function(o){
+      if(!o.value) return; if(!o.dataset.n) o.dataset.n = o.textContent;
+      var a = date ? recAway(o.value, date) : null; o.textContent = o.dataset.n + (a ? (a.kind === 'out' ? ' — nemôže' : ' — možno') : '');
+    });
+    var a = f.person.value && date ? recAway(f.person.value, date) : null;
+    box.hidden = !a; box.textContent = a ? '⚠ ' + recPersonName(f.person.value) + ' má na ' + fmtShortDate(date) + ' zapísané: ' + recAwayTxt(a) + '.' : '';
+  }
+  document.getElementById('sh-person').addEventListener('change', shAwayMark);
+  document.getElementById('sh-date').addEventListener('change', shAwayMark);
   function shUpdateLen(){
     var f = shRefs(), a = f.start.value, b = f.end.value, el = document.getElementById('shiftLen');
     if(!a || !b){ el.textContent = ''; return; }
@@ -6476,7 +6694,7 @@
     var acts = document.getElementById('shiftEditActions'); acts.innerHTML = '';
     if(existing && canEdit){ var del = document.createElement('button'); del.className = 'btn btn-ghost'; del.type = 'button'; del.textContent = 'Vymazať smenu'; del.style.color = 'var(--danger)'; del.addEventListener('click', recDelete); acts.appendChild(del); }
     note.hidden = canEdit;
-    if(!canEdit) note.textContent = existing && shEditing && recLocked(shEditing) ? 'Smenu z minulých dní upraví len recepcia alebo majiteľ (oprava odpracovaných hodín).' : 'Smeny môžu meniť len ľudia, ktorí pracujú na recepcii.';
+    if(!canEdit) note.textContent = existing && shEditing && recLocked(shEditing) ? 'Smenu z minulých dní upraví len admin alebo majiteľ (oprava odpracovaných hodín).' : 'Smeny môžu meniť len ľudia, ktorí pracujú na recepcii.';
     document.getElementById('shiftSave').disabled = false; document.getElementById('shiftSave').textContent = 'Uložiť';
   }
   function closeShift(){ shiftOverlay.hidden = true; shEditing = null; }
@@ -6617,6 +6835,9 @@
     var pid = rec.brushPid, p = rec.people.filter(function(x){ return x.id === pid; })[0]; if(!p) return;
     var clash = rec.shifts.filter(function(o){ return o.personId === pid && o.date === sh.date && toMin(o.start) < toMin(sh.end) && toMin(sh.start) < toMin(o.end); })[0];
     if(clash){ toast(p.name + ' má ' + fmtShortDate(clash.date) + ' už smenu ' + clash.start + '–' + clash.end + '.', 4000); return; }
+    var aw = recAway(pid, sh.date);
+    if(aw && aw.kind === 'out' && !confirm(p.name + ' má na ' + fmtShortDate(sh.date) + ' zapísané, že nemôže. Napriek tomu zapísať?')) return;
+    if(aw && aw.kind === 'maybe') setTimeout(function(){ toast(p.name + ' má na ' + fmtShortDate(sh.date) + ': ' + recAwayTxt(aw), 5000); }, 50);
     track('rec_brush_assign');
     recCommit({rid:recNewRid(), put:[{id:sh.id, _base:sh.version, date:sh.date, start:sh.start, durationMin:sh.durationMin, personId:pid, notes:sh.notes, kind:sh.kind, tbc:sh.tbc, color:sh.color}]}, false);
   }
@@ -6629,6 +6850,117 @@
     ov.addEventListener('click', function(e){ var d = down; down = false; if(e.target === ov && d) closeFn(); });
     document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !ov.hidden) closeFn(); });
   }
+
+  // ---- who cannot work on one day (click the notes beside a day) ----
+  var ndOverlay = document.getElementById('recNdOverlay'), ndDate = '', ndDraft = {};
+  function ndPeople(){
+    var list = recIsAdmin() ? rec.people.slice() : rec.people.filter(function(p){ return p.id === me.id; });
+    return list.sort(function(a, b){ return a.name.localeCompare(b.name); });
+  }
+  function ndOpen(date){
+    ndDate = date; ndDraft = {};
+    ndPeople().forEach(function(p){ var a = recAway(p.id, date); ndDraft[p.id] = {kind:a ? a.kind : '', note:a ? a.note : ''}; });
+    document.getElementById('ndTitle').textContent = 'Kto nemôže · ' + fmtReportDate(date);
+    ndDraw(); ndOverlay.hidden = false; track('rec_daynote_open');
+  }
+  function ndDraw(){
+    var mine = !recIsAdmin(), others = mine ? recNotesOn(ndDate).filter(function(n){ return n.personId !== me.id; }) : [];
+    document.getElementById('ndRows').innerHTML = ndPeople().map(function(p){
+      var x = ndDraft[p.id], sh = recShiftsOn(ndDate).filter(function(s){ return s.personId === p.id; });
+      return '<div class="nd-row" data-p="' + esc(p.id) + '"><span class="nd-name">' + esc(p.name) + (sh.length ? '<small>má smenu ' + sh.map(function(s){ return s.start + '–' + s.end; }).join(', ') + '</small>' : '') + '</span>' +
+        '<div class="tabs">' + [['', '—'], ['out', 'Nemôže'], ['maybe', 'Možno']].map(function(k){ return '<button class="tab k-' + (k[0] || 'none') + (x.kind === k[0] ? ' active' : '') + '" type="button" data-k="' + k[0] + '">' + k[1] + '</button>'; }).join('') + '</div>' +
+        (x.kind === 'maybe' ? '<input type="text" maxlength="120" class="nd-note" placeholder="Poznámka, napr. do 16:00 / potvrdím v piatok" value="' + esc(x.note) + '">' : '') + '</div>';
+    }).join('') + (others.length ? '<div class="stmt-note" style="margin-top:8px;">Ostatní: ' + others.map(function(n){ return esc(n.personName + ' – ' + recAwayTxt(n)); }).join(', ') + '</div>' : '') +
+      (!ndPeople().length ? '<div class="agenda-empty">Nie si medzi ľuďmi na recepcii.</div>' : '');
+  }
+  document.getElementById('ndRows').addEventListener('click', function(e){
+    var b = e.target.closest('[data-k]'); if(!b) return;
+    var pid = b.closest('.nd-row').dataset.p; ndDraft[pid].kind = b.dataset.k; ndDraw();
+    if(b.dataset.k === 'maybe'){ var inp = document.querySelector('#ndRows .nd-row[data-p="' + pid + '"] .nd-note'); if(inp) inp.focus(); }
+  });
+  document.getElementById('ndRows').addEventListener('input', function(e){
+    if(!e.target.classList.contains('nd-note')) return; ndDraft[e.target.closest('.nd-row').dataset.p].note = e.target.value;
+  });
+  function ndClose(){ ndOverlay.hidden = true; }
+  document.getElementById('ndClose').addEventListener('click', ndClose);
+  recWireOverlay(ndOverlay, ndClose);
+  document.getElementById('ndCal').addEventListener('click', function(){ var d = ndDate; ndClose(); awOpen(d.slice(0, 7)); });
+  document.getElementById('ndSave').addEventListener('click', function(){
+    var items = [];
+    Object.keys(ndDraft).forEach(function(pid){
+      var x = ndDraft[pid], a = recAway(pid, ndDate), note = x.kind === 'maybe' ? x.note.trim() : '';
+      if((a ? a.kind : '') !== x.kind || (a && a.kind === 'maybe' && (a.note || '') !== note)) items.push({date:ndDate, personId:pid, kind:x.kind, note:note});
+    });
+    if(!items.length){ ndClose(); return; }
+    var btn = this; btn.disabled = true; btn.textContent = 'Ukladá sa…';
+    recNotesSave(items, function(ok){ btn.disabled = false; btn.textContent = 'Uložiť'; if(ok){ ndClose(); toast('Uložené ✓'); } });
+  });
+
+  // ---- the days one person cannot work: a month calendar (📅 Kedy nemôžem) ----
+  var awOverlay = document.getElementById('recAwOverlay'), awPid = '', awMonth = '', awDraft = {};
+  function awBase(date){ var a = recAway(awPid, date); return {kind:a ? a.kind : '', note:a ? a.note || '' : ''}; }
+  function awGet(date){ return awDraft[date] || awBase(date); }
+  function awDirty(){ return Object.keys(awDraft).some(function(d){ var a = awBase(d), x = awDraft[d]; return a.kind !== x.kind || (x.kind === 'maybe' && a.note !== x.note.trim()); }); }
+  function awOpen(month){
+    var onDeskMe = rec.people.some(function(p){ return p.id === me.id; }), sel = document.getElementById('awPerson');
+    if(recIsAdmin()){
+      var list = rec.people.slice().sort(function(a, b){ return a.name.localeCompare(b.name); });
+      sel.innerHTML = list.map(function(p){ return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join('');
+      awPid = onDeskMe ? me.id : (list[0] ? list[0].id : ''); sel.value = awPid;
+      document.getElementById('awPersonF').hidden = false;
+    } else { awPid = me.id; document.getElementById('awPersonF').hidden = true; }
+    if(!awPid){ toast('Na recepcii zatiaľ nie je nikto.'); return; }
+    awMonth = month || (rec.anchor > TODAY ? rec.anchor : TODAY).slice(0, 7); awDraft = {};
+    awOverlay.hidden = false; awDraw(); track('rec_away_open');
+  }
+  function awDraw(){
+    var y = Number(awMonth.slice(0, 4)), m = Number(awMonth.slice(5, 7)), n = new Date(y, m, 0).getDate(), from = awMonth + '-01', to = awMonth + '-' + ('0' + n).slice(-2);
+    document.getElementById('awMonth').textContent = recMonthName(awMonth) + (awMonth.slice(0, 4) === TODAY.slice(0, 4) ? ' ' + y : '');
+    document.getElementById('awPrev').disabled = awMonth <= TODAY.slice(0, 7) && !recIsAdmin();
+    var grid = document.getElementById('awGrid');
+    if(!recCovered(from, to)){ grid.innerHTML = '<div class="agenda-empty" style="grid-column:1 / -1;">Načítavam…</div>'; recEnsure(from, to, function(){ if(!awOverlay.hidden) awDraw(); }); return; }
+    var off = (new Date(y, m - 1, 1).getDay() + 6) % 7, html = ['Po', 'Ut', 'St', 'Št', 'Pi', 'So', 'Ne'].map(function(d){ return '<div class="aw-h">' + d + '</div>'; }).join(''), i;
+    for(i = 0; i < off; i++) html += '<div></div>';
+    for(i = 1; i <= n; i++){
+      var date = awMonth + '-' + ('0' + i).slice(-2), x = awGet(date), dow = (off + i - 1) % 7, sh = recShiftsOn(date).some(function(s){ return s.personId === awPid; });
+      var past = date < TODAY && !recIsAdmin();
+      html += '<button type="button" class="aw-d' + (dow >= 5 ? ' we' : '') + (x.kind ? ' ' + x.kind : '') + (sh ? ' sh' : '') + '" data-d="' + date + '"' + (past ? ' disabled' : '') + ' title="' + (x.kind === 'out' ? 'nemôžem' : x.kind === 'maybe' ? 'možno' : '') + (sh ? (x.kind ? ' · ' : '') + 'máš smenu' : '') + '">' + i + (x.kind ? '<small>' + (x.kind === 'out' ? 'nie' : 'možno') + '</small>' : '') + '</button>';
+    }
+    grid.innerHTML = html;
+    var maybes = [];
+    for(i = 1; i <= n; i++){ var dd = awMonth + '-' + ('0' + i).slice(-2); if(awGet(dd).kind === 'maybe') maybes.push(dd); }
+    document.getElementById('awMaybe').innerHTML = maybes.length ? '<div style="font-size:12px; font-weight:700; color:var(--ink-dim);">Poznámky k „možno“</div>' + maybes.map(function(d){
+      return '<div class="aw-m"><b>' + esc(fmtShortDate(d)) + '</b><input type="text" maxlength="120" data-n="' + d + '" placeholder="napr. do 16:00 / potvrdím v piatok" value="' + esc(awGet(d).note) + '"></div>';
+    }).join('') : '';
+    var cnt = 0; for(i = 1; i <= n; i++){ if(awGet(awMonth + '-' + ('0' + i).slice(-2)).kind === 'out') cnt++; }
+    document.getElementById('awSum').textContent = (cnt ? 'Nemôžem: ' + recN(cnt, ['deň', 'dni', 'dní']) : '') + (maybes.length ? (cnt ? ' · ' : '') + 'možno: ' + maybes.length : '') + (awDirty() ? ' · neuložené' : '');
+  }
+  document.getElementById('awGrid').addEventListener('click', function(e){
+    var b = e.target.closest('.aw-d'); if(!b || b.disabled) return;
+    var d = b.dataset.d, x = awGet(d), next = x.kind === '' ? 'out' : x.kind === 'out' ? 'maybe' : '';
+    awDraft[d] = {kind:next, note:x.note || ''}; awDraw();
+    if(next === 'maybe'){ var inp = document.querySelector('#awMaybe input[data-n="' + d + '"]'); if(inp) inp.focus(); }
+  });
+  document.getElementById('awMaybe').addEventListener('input', function(e){
+    var d = e.target.dataset.n; if(!d) return; var x = awGet(d); awDraft[d] = {kind:x.kind, note:e.target.value};
+  });
+  document.getElementById('awPrev').addEventListener('click', function(){ var d = new Date(awMonth + '-01T00:00:00'); d.setMonth(d.getMonth() - 1); awMonth = isoOf(d).slice(0, 7); awDraw(); });
+  document.getElementById('awNext').addEventListener('click', function(){ var d = new Date(awMonth + '-01T00:00:00'); d.setMonth(d.getMonth() + 1); awMonth = isoOf(d).slice(0, 7); awDraw(); });
+  document.getElementById('awPerson').addEventListener('change', function(){
+    if(awDirty() && !confirm('Neuložené zmeny pre ' + recPersonName(awPid) + ' sa stratia. Pokračovať?')){ this.value = awPid; return; }
+    awPid = this.value; awDraft = {}; awDraw();
+  });
+  function awClose(){ if(awDirty() && !confirm('Neuložené zmeny sa stratia. Zavrieť?')) return; awOverlay.hidden = true; awDraft = {}; }
+  document.getElementById('awClose').addEventListener('click', awClose);
+  recWireOverlay(awOverlay, awClose);
+  document.getElementById('awSave').addEventListener('click', function(){
+    var items = Object.keys(awDraft).filter(function(d){ var a = awBase(d), x = awDraft[d]; return a.kind !== x.kind || (x.kind === 'maybe' && a.note !== x.note.trim()); })
+      .map(function(d){ var x = awDraft[d]; return {date:d, personId:awPid, kind:x.kind, note:x.kind === 'maybe' ? x.note.trim() : ''}; });
+    if(!items.length){ awOverlay.hidden = true; return; }
+    var btn = this; btn.disabled = true; btn.textContent = 'Ukladá sa…';
+    recNotesSave(items, function(ok){ btn.disabled = false; btn.textContent = 'Uložiť'; if(ok){ awDraft = {}; awOverlay.hidden = true; toast('Uložené ✓ (' + recN(items.length, ['deň', 'dni', 'dní']) + ')'); } });
+  });
+  document.getElementById('recAwayBtn').addEventListener('click', function(){ awOpen(); });
 
   // ---- the typical week ----
   var PAT_DAYS = ['Pondelok', 'Utorok', 'Streda', 'Štvrtok', 'Piatok', 'Sobota', 'Nedeľa'];
@@ -6728,7 +7060,7 @@
     if(!rec.pattern.length) return {empty:true};
     var y = Number(m.slice(0, 4)), mo = Number(m.slice(5, 7)), n = new Date(y, mo, 0).getDate(), from = m + '-01', to = m + '-' + ('0' + n).slice(-2);
     if(!recCovered(from, to)) return {load:[from, to]};
-    var items = [], closed = 0, dup = 0, gone = 0, clash = 0, i;
+    var items = [], closed = 0, dup = 0, gone = 0, clash = 0, away = 0, i;
     for(i = 1; i <= n; i++){
       var date = m + '-' + ('0' + i).slice(-2), dow = (new Date(date + 'T12:00:00').getDay() + 6) % 7 + 1, slots = rec.pattern.filter(function(p){ return p.day === dow; });
       if(!slots.length) continue;
@@ -6740,11 +7072,12 @@
         var pid = names ? p.personId : '', a = toMin(p.start), b = a + p.durationMin;
         if(pid && !rec.people.some(function(x){ return x.id === pid; })){ pid = ''; gone++; }
         if(pid && (busy[pid] || []).some(function(iv){ return a < iv[1] && iv[0] < b; })){ pid = ''; clash++; }
+        if(pid && (recAway(pid, date) || {}).kind === 'out'){ pid = ''; away++; }
         if(pid) (busy[pid] = busy[pid] || []).push([a, b]);
         items.push({date:date, start:p.start, durationMin:p.durationMin, personId:pid, notes:p.notes, kind:p.kind});
       });
     }
-    return {items:items, closed:closed, dup:dup, gone:gone, clash:clash, from:from, to:to};
+    return {items:items, closed:closed, dup:dup, gone:gone, clash:clash, away:away, from:from, to:to};
   }
   function monRefresh(){
     var p = monBuild(), note = document.getElementById('monNote'), sum = document.getElementById('monSum'), go = document.getElementById('monGo');
@@ -6755,8 +7088,9 @@
     var open = p.items.filter(function(x){ return !x.personId; }).length, lines = [];
     if(p.dup) lines.push(recN(p.dup, ['smena', 'smeny', 'smien']) + ' už v mesiaci je, tie sa nezmenia.');
     if(p.closed) lines.push('Preskočené ' + recN(p.closed, ['deň', 'dni', 'dní']) + ': zatvorené alebo blokované.');
-    if(p.gone) lines.push(recN(p.gone, ['smena', 'smeny', 'smien']) + ' bude voľných: osoba už nie je na recepcii.');
-    if(p.clash) lines.push(recN(p.clash, ['smena', 'smeny', 'smien']) + ' bude voľných: osoba by mala dve smeny naraz.');
+    if(p.gone) lines.push(recN(p.gone, ['smena bude voľná', 'smeny budú voľné', 'smien bude voľných']) + ': osoba už nie je na recepcii.');
+    if(p.clash) lines.push(recN(p.clash, ['smena bude voľná', 'smeny budú voľné', 'smien bude voľných']) + ': osoba by mala dve smeny naraz.');
+    if(p.away) lines.push(recN(p.away, ['smena bude voľná', 'smeny budú voľné', 'smien bude voľných']) + ': osoba v ten deň nemôže.');
     if(p.items.length > MON_MAX) lines.push('Najviac ' + MON_MAX + ' smien naraz — zmenši typický týždeň.');
     note.textContent = lines.join(' ');
     sum.textContent = p.items.length ? 'Vznikne ' + recN(p.items.length, ['smena', 'smeny', 'smien']) + (open ? ' (z toho ' + open + ' voľných)' : '') : 'Nie je čo vytvoriť.';
@@ -6795,13 +7129,14 @@
     out[isoOf(gf)] = 'Veľký piatok'; out[isoOf(em)] = 'Veľkonočný pondelok';
     return (recHolCache[y] = out);
   }
-  function recDayOv(){ try{ return JSON.parse(localStorage.getItem('rozpis_rec_dayov') || '{}') || {}; }catch(e){ return {}; } }
-  // what a day counts as in the report: {extra:bool, why:'Sobota' | 'Veľký piatok' | '', auto:bool (the default), changed:bool}
+  // a day's type set by hand (DayNotes row without a person; shared by everybody): 'work' | 'weekend' | 'holiday' | ''
+  function recDayOv(date){ var n = rec.dayNotes.filter(function(x){ return x.date === date && !x.personId; })[0]; return n ? n.kind : ''; }
+  var REC_CAT = {work:'pracovný deň', weekend:'víkend', holiday:'sviatok'};
+  // what a day counts as in the Výkaz: {cat:'work'|'weekend'|'holiday', extra:bool, why:'sobota' | 'Veľký piatok' | '', auto:cat by the calendar, changed:bool}
   function recDayKind(date){
     var d = new Date(date + 'T00:00:00'), dow = d.getDay(), hol = recHolidays(d.getFullYear())[date] || '';
-    var why = hol || (dow === 6 ? 'sobota' : dow === 0 ? 'nedeľa' : ''), auto = !!why, ov = recDayOv()[date];
-    var extra = ov === 'x' ? true : ov === 'n' ? false : auto;
-    return {extra:extra, why:why, auto:auto, changed:extra !== auto};
+    var auto = hol ? 'holiday' : (dow === 6 || dow === 0) ? 'weekend' : 'work', cat = recDayOv(date) || auto;
+    return {cat:cat, extra:cat !== 'work', why:hol || (dow === 6 ? 'sobota' : dow === 0 ? 'nedeľa' : ''), auto:auto, changed:cat !== auto};
   }
   function recMonthEnd(month){ var p = month.split('-'); return isoOf(new Date(+p[0], +p[1], 0)); }
   function recRepMonths(){
@@ -6820,39 +7155,83 @@
       var seen = {}, list = [];   // only people who are marked "Na recepcii" (in Tím)
       rec.people.forEach(function(p){ seen[p.id] = 1; list.push({id:p.id, name:p.name}); });
       list.sort(function(a, b){ return a.name.localeCompare(b.name); });
-      pSel.innerHTML = list.map(function(p){ return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join('');
-      if(keepP && list.some(function(p){ return p.id === keepP; })) pSel.value = keepP;
+      pSel.innerHTML = '<option value="*">Všetci – prehľad hodín</option>' + list.map(function(p){ return '<option value="' + esc(p.id) + '">' + esc(p.name) + '</option>'; }).join('');
+      if(keepP && (keepP === '*' || list.some(function(p){ return p.id === keepP; }))) pSel.value = keepP;
     }
   }
   function recRepModel(){
     var admin = recIsAdmin(), pid = admin ? document.getElementById('recRepPerson').value : me.id, month = document.getElementById('recRepMonth').value;
+    if(pid === '*') return recRepAll(month);
+    return recRepOne(pid, month);
+  }
+  // everybody's desk hours in a month (admin): one line per person who worked, split weekday / weekend / holiday
+  function recRepAll(month){
+    var ids = {}, rows = [], tot = {wk:0, we:0, hol:0, total:0, count:0}, days = {};
+    rec.shifts.forEach(function(s){ if(s.personId && ym(s.date) === month) ids[s.personId] = 1; });
+    Object.keys(ids).forEach(function(pid){
+      var m = recRepOne(pid, month, true); if(!m.count) return;
+      rows.push({pid:pid, name:m.name, wk:m.wkMins, we:m.weMins, hol:m.holMins, total:m.total, count:m.count});
+      tot.wk += m.wkMins; tot.we += m.weMins; tot.hol += m.holMins; tot.total += m.total; tot.count += m.count;
+      m.days.forEach(function(d){ days[d.date] = 1; });
+    });
+    rows.sort(function(a, b){ return a.name.localeCompare(b.name); });
+    return {all:true, month:month, rows:rows, tot:tot, days:Object.keys(days).sort()};
+  }
+  function recRepOne(pid, month, deskOnly){
     var mine = rec.shifts.filter(function(s){ return s.personId === pid && ym(s.date) === month; }).sort(function(a, b){ return a.date === b.date ? toMin(a.start) - toMin(b.start) : a.date.localeCompare(b.date); });
-    var done = mine.filter(recEnded), days = [], total = 0, wkMins = 0, exMins = 0;
+    var done = mine.filter(recEnded), days = [], total = 0, wkMins = 0, exMins = 0, weMins = 0, holMins = 0;
     done.forEach(function(s){
       var mins = toMin(s.end) - toMin(s.start); total += mins;
       var d = days.length ? days[days.length - 1] : null;
       if(!d || d.date !== s.date){ d = {date:s.date, mins:0, items:[], kind:recDayKind(s.date)}; days.push(d); }
       d.mins += mins; d.items.push({s:s, mins:mins});
-      if(d.kind.extra) exMins += mins; else wkMins += mins;
+      if(d.kind.cat === 'holiday'){ holMins += mins; exMins += mins; } else if(d.kind.cat === 'weekend'){ weMins += mins; exMins += mins; } else wkMins += mins;
     });
+    if(deskOnly) return {pid:pid, name:recPersonName(pid), month:month, days:days, total:total, wkMins:wkMins, weMins:weMins, holMins:holMins, count:done.length};
     var tr = sessions.filter(function(s){ return ym(s.date) === month && s.trainerIds.indexOf(pid) !== -1 && !isMaskedForViewer(s) && s.status !== 'cancelled' && stmtDone(s); });
     function sum(l){ return l.reduce(function(acc, s){ return acc + toMin(s.end) - toMin(s.start); }, 0); }
     var gym = tr.filter(isGymSession), priv = tr.filter(isPrivateSession);
-    return {pid:pid, name:recPersonName(pid), month:month, days:days, total:total, wkMins:wkMins, exMins:exMins, count:done.length, open:mine.length - done.length,
+    return {pid:pid, name:recPersonName(pid), month:month, days:days, total:total, wkMins:wkMins, exMins:exMins, weMins:weMins, holMins:holMins, count:done.length, open:mine.length - done.length,
             gym:gym, priv:priv, gymMins:sum(gym), privMins:sum(priv)};
   }
+  function recDaySel(date, k){
+    return ' <select class="rec-daysw" data-d="' + date + '" title="Ako sa deň počíta vo výkaze (platí pre všetkých)">' + ['work', 'weekend', 'holiday'].map(function(c){
+      return '<option value="' + c + '"' + (k.cat === c ? ' selected' : '') + '>' + REC_CAT[c] + (c === k.auto ? ' (podľa kalendára)' : '') + '</option>'; }).join('') + '</select>';
+  }
+  function recDayTag(k){
+    if(k.cat === 'work' && !k.changed) return '';
+    return ' <small>· ' + REC_CAT[k.cat] + (k.cat === k.auto && k.why && k.cat === 'holiday' ? ': ' + esc(k.why) : '') + (k.changed ? ' (zmenené ručne; podľa kalendára ' + REC_CAT[k.auto] + (k.why ? ', ' + esc(k.why) : '') + ')' : '') + '</small>';
+  }
+  function recRepAllHtml(m, edit){
+    var head = '<div class="stmt-title">Hodiny na recepcii – prehľad</div><div class="stmt-meta">' + esc(monthLabel(m.month)) + ' · vygenerované ' + esc(fmtShortDate(TODAY)) + '</div>';
+    if(!m.rows.length) return head + '<div class="agenda-empty">V tomto mesiaci nie sú žiadne odpracované smeny na recepcii.</div>';
+    var th = '<tr><td><b>Osoba</b></td><td class="num"><b>Pracovné dni</b></td><td class="num"><b>Víkendy</b></td><td class="num"><b>Sviatky</b></td><td class="num"><b>Spolu h</b></td><td class="num"><b>Smeny</b></td></tr>';
+    var body = m.rows.map(function(r){ return '<tr><td>' + (edit ? '<a href="#" class="rec-rep-p" data-p="' + esc(r.pid) + '">' + esc(r.name) + '</a>' : esc(r.name)) + '</td><td class="num">' + stmtDec(r.wk) + '</td><td class="num">' + stmtDec(r.we) + '</td><td class="num">' + stmtDec(r.hol) + '</td><td class="num"><b>' + stmtDec(r.total) + '</b></td><td class="num">' + r.count + '</td></tr>'; }).join('');
+    var t = m.tot, foot = '<tr class="t"><td>Spolu</td><td class="num">' + stmtDec(t.wk) + '</td><td class="num">' + stmtDec(t.we) + '</td><td class="num">' + stmtDec(t.hol) + '</td><td class="num">' + stmtDec(t.total) + '</td><td class="num">' + t.count + '</td></tr>';
+    var out = head + '<div class="stmt-sec"><table class="stmt"><tbody>' + th + body + foot + '</tbody></table><div class="stmt-note">Počítajú sa len skončené smeny. Kliknutím na meno otvoríte výkaz osoby.</div></div>';
+    if(edit){
+      var ds = m.days.filter(function(d){ var k = recDayKind(d); return k.cat !== 'work' || k.changed; });
+      out += '<details class="stmt-sec"><summary style="cursor:pointer; font-weight:700;">Typ dňa (víkend / sviatok) – skontrolovať alebo zmeniť</summary><table class="stmt"><tbody>' +
+        m.days.map(function(d){ var k = recDayKind(d); return '<tr><td>' + esc(fmtReportDate(d)) + (k.extra ? ' ★' : '') + recDayTag(k) + '</td><td>' + recDaySel(d, k) + '</td></tr>'; }).join('') +
+        '</tbody></table><div class="stmt-note">Dni s odpracovanou smenou v mesiaci. Víkendy a sviatky (podľa zákona; ' + ds.length + ' v tomto mesiaci) sa určia samé; zmena platí pre všetkých a uloží sa na server.</div></details>';
+    }
+    return out;
+  }
   function recRepHtml(m, edit){
+    if(m.all) return recRepAllHtml(m, edit);
     var head = '<div class="stmt-title">Výkaz odpracovaných hodín</div><div class="stmt-meta"><b>' + esc(m.name) + '</b> · ' + esc(monthLabel(m.month)) + ' · vygenerované ' + esc(fmtShortDate(TODAY)) + '</div>';
     var body = '';
     if(m.count){
-      var nWk = 0, nEx = 0; m.days.forEach(function(d){ if(d.kind.extra) nEx++; else nWk++; });
+      var nc = {work:0, weekend:0, holiday:0}; m.days.forEach(function(d){ nc[d.kind.cat]++; });
+      function dn(n){ return n + ' ' + (n === 1 ? 'deň' : (n < 5 && n > 0 ? 'dni' : 'dní')); }
       body += '<div class="stmt-sec"><h3>Súhrn recepcie</h3><table class="stmt"><tbody>' +
-        '<tr><td>Pracovné dni (' + nWk + ' ' + (nWk === 1 ? 'deň' : (nWk < 5 && nWk > 0 ? 'dni' : 'dní')) + ')</td><td class="num">' + stmtDec(m.wkMins) + ' h</td></tr>' +
-        '<tr><td>Víkendy a sviatky (' + nEx + ' ' + (nEx === 1 ? 'deň' : (nEx < 5 && nEx > 0 ? 'dni' : 'dní')) + ')</td><td class="num">' + stmtDec(m.exMins) + ' h</td></tr>' +
+        '<tr><td>Pracovné dni (' + dn(nc.work) + ')</td><td class="num">' + stmtDec(m.wkMins) + ' h</td></tr>' +
+        '<tr><td>Víkendy (' + dn(nc.weekend) + ')</td><td class="num">' + stmtDec(m.weMins) + ' h</td></tr>' +
+        '<tr><td>Sviatky (' + dn(nc.holiday) + ')</td><td class="num">' + stmtDec(m.holMins) + ' h</td></tr>' +
         '<tr class="t"><td>Spolu recepcia</td><td class="num">' + stmtDec(m.total) + ' h</td></tr></tbody></table></div>';
       var rows = m.days.map(function(d){
-        var k = d.kind, tag = k.extra ? ' <small>· ' + (k.why ? esc(k.why) : 'označený ručne') + (k.changed ? ' (zmenené ručne)' : '') + '</small>' : (k.changed ? ' <small>· ' + esc(k.why) + ' – počíta sa ako bežný deň (zmenené ručne)</small>' : '');
-        var sw = edit ? ' <button type="button" class="btn btn-sm rec-daysw" data-d="' + d.date + '" title="Prepnúť, či sa deň počíta ako víkend/sviatok">' + (k.extra ? 'počítať ako bežný' : 'počítať ako víkend/sviatok') + '</button>' : '';
+        var k = d.kind, tag = recDayTag(k);
+        var sw = edit ? recDaySel(d.date, k) : '';
         return '<tr class="d"><td colspan="2">' + esc(fmtReportDate(d.date)) + (k.extra ? ' ★' : '') + tag + sw + '</td><td class="num">' + stmtDec(d.mins) + '</td></tr>' +
           d.items.map(function(it){ return '<tr><td style="white-space:nowrap;">' + it.s.start + '–' + it.s.end + '</td><td>' + (it.s.notes ? '<small>' + esc(it.s.notes) + '</small>' : '') + '</td><td class="num">' + stmtDec(it.mins) + '</td></tr>'; }).join('');
       }).join('');
@@ -6874,21 +7253,34 @@
     if(!recCovered(f, t)){ box.innerHTML = '<div class="agenda-empty">Načítavam…</div>'; recEnsure(f, t, recDrawReport); return; }
     loadArchiveMonths([month], recDrawReport);
     if(recIsAdmin() && !document.getElementById('recRepPerson').value){ box.innerHTML = '<div class="agenda-empty">Vyberte osobu.</div>'; return; }
+    document.getElementById('recRepNote').textContent = document.getElementById('recRepPerson').value === '*' && recIsAdmin()
+      ? 'Hodiny všetkých na recepcii v mesiaci (len skončené smeny), osobitne pracovné dni, víkendy a sviatky.'
+      : 'Počítajú sa len smeny, ktoré už skončili. Ak je osoba aj tréner, pod výkazom uvidíte aj hodiny z tréningov.';
     box.innerHTML = recRepHtml(recRepModel(), recIsAdmin());
   }
-  document.getElementById('recRepBody').addEventListener('click', function(e){
+  document.getElementById('recRepBody').addEventListener('change', function(e){
     var b = e.target.closest ? e.target.closest('.rec-daysw') : null; if(!b || !recIsAdmin()) return;
-    var date = b.getAttribute('data-d'), k = recDayKind(date), ov = recDayOv();
-    var want = !k.extra;                                   // what the day should count as now
-    if(want === k.auto) delete ov[date]; else ov[date] = want ? 'x' : 'n';
-    try{ localStorage.setItem('rozpis_rec_dayov', JSON.stringify(ov)); }catch(err){}
-    recDrawReport();
+    var date = b.getAttribute('data-d'), k = recDayKind(date), want = b.value;
+    b.disabled = true;
+    recNotesSave([{date:date, personId:'', kind:want === k.auto ? '' : want, note:''}], function(ok){ if(!ok) recDrawReport(); else toast(fmtShortDate(date) + ': ' + REC_CAT[want] + ' ✓'); });
+  });
+  document.getElementById('recRepBody').addEventListener('click', function(e){
+    var a = e.target.closest ? e.target.closest('.rec-rep-p') : null; if(!a) return;
+    e.preventDefault(); document.getElementById('recRepPerson').value = a.dataset.p; recDrawReport();
   });
   document.getElementById('recRepMonth').addEventListener('change', function(){ recRepTouched = true; recDrawReport(); });
   document.getElementById('recRepPerson').addEventListener('change', recDrawReport);
   document.getElementById('recRepCsv').addEventListener('click', function(){
     var m = recRepModel(), rows = [];
-    m.days.forEach(function(d){ d.items.forEach(function(it){ rows.push({date:it.s.date, start:it.s.start, end:it.s.end, mins:it.mins, kind:'Recepcia', detail:it.s.notes, dayType:(d.kind.extra ? 'Víkend/sviatok' : 'Pracovný deň') + (d.kind.why ? ' (' + d.kind.why + ')' : '')}); }); });
+    if(m.all){
+      if(!m.rows.length){ toast('V tomto mesiaci nie sú žiadne odpracované hodiny.'); return; }
+      var h = function(x){ return String(Math.round(x / 60 * 100) / 100); };
+      var ls = ['Osoba;Pracovné dni (h);Víkendy (h);Sviatky (h);Spolu (h);Smeny'];
+      m.rows.forEach(function(r){ ls.push([r.name, h(r.wk), h(r.we), h(r.hol), h(r.total), String(r.count)].map(csvEscape).join(';')); });
+      ls.push(['Spolu', h(m.tot.wk), h(m.tot.we), h(m.tot.hol), h(m.tot.total), String(m.tot.count)].map(csvEscape).join(';'));
+      downloadCsv('recepcia-hodiny-vsetci-' + m.month + '.csv', ls.join('\r\n')); return;
+    }
+    m.days.forEach(function(d){ d.items.forEach(function(it){ rows.push({date:it.s.date, start:it.s.start, end:it.s.end, mins:it.mins, kind:'Recepcia', detail:it.s.notes, dayType:REC_CAT[d.kind.cat] + (d.kind.why ? ' (' + d.kind.why + ')' : '') + (d.kind.changed ? ' – ručne' : '')}); }); });
     m.gym.forEach(function(s){ rows.push({date:s.date, start:s.start, end:s.end, mins:toMin(s.end) - toMin(s.start), kind:'Vertigo', detail:s.clientName || s.type}); });
     m.priv.forEach(function(s){ rows.push({date:s.date, start:s.start, end:s.end, mins:toMin(s.end) - toMin(s.start), kind:'Súkromné', detail:s.clientName || s.type}); });
     if(!rows.length){ toast('V tomto mesiaci nie sú žiadne odpracované hodiny.'); return; }
@@ -6899,7 +7291,7 @@
     downloadCsv('vykaz-hodin-' + slug + '-' + m.month + '.csv', lines.join('\r\n'));
   });
   document.getElementById('recRepPrint').addEventListener('click', function(){
-    var m = recRepModel(); if(!m.count && !m.gym.length && !m.priv.length){ toast('V tomto mesiaci nie sú žiadne odpracované hodiny.'); return; }
+    var m = recRepModel(); if(m.all ? !m.rows.length : (!m.count && !m.gym.length && !m.priv.length)){ toast('V tomto mesiaci nie sú žiadne odpracované hodiny.'); return; }
     document.getElementById('stmtPrint').innerHTML = recRepHtml(m);
     var done = function(){ document.body.classList.remove('print-stmt'); window.removeEventListener('afterprint', done); document.removeEventListener('pointerdown', done, true); };
     window.addEventListener('afterprint', done); document.addEventListener('pointerdown', done, true);
