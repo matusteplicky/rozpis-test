@@ -327,6 +327,7 @@
   .ext-row b{ font-size:13px; }
   .ext-sub{ font-size:11.5px; color:var(--ink-dim); margin-top:2px; }
   .ext-warn{ font-size:11.5px; color:var(--hot); font-weight:600; margin-top:2px; }
+  .ext-cnt{ color:var(--ink); }
   .ext-n{ font-size:12.5px; font-weight:700; white-space:nowrap; }
   .session-block .sb-tag{ font-weight:400; opacity:0.85; }
   @media (max-width:700px){ .session-block .sb-tag{ display:none; } }   /* phones: no tag on the tile, trainers get the room */
@@ -3309,13 +3310,37 @@
       if(p.conflicts) warn += '<div class="ext-warn">⚠ ' + p.conflicts + ' × sa prekrýva s iným tréningom trénera.</div>';
       var sk = p.skipped.length ? '<div class="ext-sub">Vynechané: ' + p.skipped.map(function(x){ return extD(x.date) + ' (' + esc(x.why) + ')'; }).join(', ') + '</div>' : '';
       return '<div class="ext-row"><input type="checkbox" class="ext-on" data-i="' + i + '"' + (extOff[p.sid] ? '' : ' checked') + ' aria-label="Predĺžiť"><div><b>' + EXT_DOW[p.wd] + ' ' + t.start + '–' + toHHMM(toMin(t.start) + t.durationMin) + ' · ' + esc(t.clientName || t.type) + '</b>' +
-        '<div class="ext-sub">' + esc(names) + esc(ppl) + (t.tag ? ' · ' + esc(t.tag) : '') + ' · doteraz do ' + extD(p.last) + '</div>' + warn + sk + '</div><div class="ext-n">+' + p.items.length + '</div></div>';
+        '<div class="ext-sub">' + esc(names) + esc(ppl) + (t.tag ? ' · ' + esc(t.tag) : '') + ' · doteraz do ' + extD(p.last) + '</div>' +
+        '<div class="ext-sub ext-cnt">' + extCount(p, !extOff[p.sid]) + '</div>' + warn + sk + '</div><div class="ext-n">+' + p.items.length + '</div></div>';
     }).join('') : '<div class="agenda-empty">' + (!extOnly ? 'Nie je čo predĺžiť: žiadne týždenné tréningy Vertigo nekončia pred týmto dátumom.' : (r.ended.length ? 'Táto séria končí zrušeným tréningom, preto sa nepredlžuje. Najprv obnovte zrušené tréningy.' : (r.upTo ? 'Táto séria už trvá do tohto dátumu alebo dlhšie. Zvoľte neskorší dátum.' : 'Nie je čo predĺžiť.'))) + '</div>';
     var bits = [];
     if(r.upTo && !extOnly) bits.push(r.upTo + ' ' + (r.upTo === 1 ? 'séria už trvá' : 'sérií už trvá') + ' do tohto dátumu alebo dlhšie');
     if(r.ended.length && !extOnly) bits.push('Končia zrušeným tréningom (nezahrnuté, riešte ručne): ' + r.ended.map(function(x){ return (x.clientName || x.type) + ' (' + EXT_DOW[new Date(x.date + 'T00:00:00').getDay()] + ' ' + x.start + ')'; }).join(', '));
     note.textContent = bits.join('. ') + (bits.length ? '.' : '') + ' Opakovania, ktoré už existujú, sa nezdvojujú; dni s blokom sa vynechávajú.';
     extSum();
+  }
+  // how many trainings the series has had (from all loaded months, archive included) and how many it will have after this extension
+  function extSk(n, w){ return n + ' ' + (n === 1 ? w[0] : (n >= 2 && n <= 4 ? w[1] : w[2])); }
+  function extCount(p, on){
+    var done = 0, canc = 0, plan = 0, parts = [];
+    sessions.forEach(function(x){ if(x.seriesId !== p.sid) return; if(x.status === 'cancelled') canc++; else if(hasEnded(x)) done++; else plan++; });
+    if(done) parts.push(extSk(done, ['prebehol', 'prebehli', 'prebehlo']));
+    if(canc) parts.push(extSk(canc, ['zrušený', 'zrušené', 'zrušených']));
+    if(plan) parts.push(extSk(plan, ['plánovaný', 'plánované', 'plánovaných']));
+    var tr = ['tréning', 'tréningy', 'tréningov'], after = done + plan + (on ? p.items.length : 0);
+    return 'Doteraz ' + extSk(done + canc + plan, tr) + (parts.length ? ' (' + parts.join(', ') + ')' : '') +
+      ' · <b>' + (on ? 'po predĺžení spolu ' : 'bez predĺženia spolu ') + extSk(after, tr) + (canc ? ' (bez zrušených)' : '') + '</b>' + (extArchBusy ? ' · načítavam archív…' : '');
+  }
+  // older trainings of a series may sit in archived months: load the last 12 of them when a series starts near the archive's edge
+  var extArchBusy = false;
+  function extLoadArch(){
+    if(!archiveInfo || !extPlan.length) return;
+    var am = archivedMonths(); if(!am.length) return;
+    var edge = addDays(am[am.length - 1] + '-01', 45);
+    var need = extPlan.some(function(p){ var f = sessions.filter(function(x){ return x.seriesId === p.sid; }).map(function(x){ return x.date; }).sort()[0]; return f && f <= edge; });
+    if(!need) return;
+    extArchBusy = loadArchiveMonths(am.slice(-12), function(){ extArchBusy = false; if(!extOverlay.hidden) extDraw(); });
+    if(extArchBusy) extDraw();
   }
   function extSum(){
     var picks = extPlan.filter(function(p){ return !extOff[p.sid]; }), n = picks.reduce(function(a, p){ return a + p.items.length; }, 0), go = document.getElementById('extGo'), el = document.getElementById('extSum');
@@ -3332,7 +3357,7 @@
     track(extOnly ? 'ext_open_one' : 'ext_open'); extOff = {};
     document.getElementById('ext-until').value = extDefaultUntil(); document.getElementById('ext-hol').checked = false;
     document.getElementById('extGo').textContent = 'Vytvoriť predbežné tréningy';
-    extDraw(); extOverlay.hidden = false; extOverlay.querySelector('.modal').scrollTop = 0;
+    extDraw(); extOverlay.hidden = false; extOverlay.querySelector('.modal').scrollTop = 0; extLoadArch();
   }
   function extClose(){ extOverlay.hidden = true; }
   function extApply(){
@@ -3360,11 +3385,13 @@
   extOverlay.addEventListener('click', function(e){ var d = extDown; extDown = false; if(e.target === extOverlay && d) extClose(); });
   document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !extOverlay.hidden && confirmOverlay.hidden) extClose(); });
   document.getElementById('ext-until').addEventListener('change', extDraw);
+  document.getElementById('ext-until').addEventListener('input', extDraw);
   document.getElementById('ext-hol').addEventListener('change', extDraw);
   document.getElementById('extList').addEventListener('change', function(e){
     var c = e.target.closest ? e.target.closest('.ext-on') : null; if(!c) return;
     var p = extPlan[+c.getAttribute('data-i')]; if(!p) return;
     if(c.checked) delete extOff[p.sid]; else extOff[p.sid] = 1;
+    var cnt = c.closest('.ext-row').querySelector('.ext-cnt'); if(cnt) cnt.innerHTML = extCount(p, c.checked);
     extSum();
   });
   document.getElementById('extGo').addEventListener('click', extApply);
@@ -4753,7 +4780,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-12-12-launch-79', serverBuild = '?';
+  var PAGE_BUILD = '2026-12-12-launch-80', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
