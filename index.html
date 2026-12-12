@@ -666,10 +666,18 @@
   .rec-li .rec-tag.sup{ background:var(--surface-2); color:var(--ink-dim); border:1px solid var(--border); }
   .rec-sb.past{ opacity:.6; }
   .rec-gap{ position:absolute; top:0; bottom:0; background:repeating-linear-gradient(135deg, color-mix(in srgb, var(--ink-faint) 30%, transparent) 0 5px, transparent 5px 11px); pointer-events:none; }
-  .rec-sb .rec-x{ position:absolute; top:3px; right:4px; background:var(--surface); color:var(--danger); border:1px solid var(--danger); font-size:10px; font-weight:800; line-height:1; padding:2px 6px; border-radius:8px; cursor:pointer; }
   .rec-sb.pend{ opacity:.6; }
-  @keyframes recFlash{ 0%,60%{ box-shadow:0 0 0 4px var(--hot); } 100%{ box-shadow:0 0 0 0 transparent; } }
-  .rec-sb.flash, .rec-li.flash{ animation:recFlash 1.8s ease-out 1; }
+  @keyframes recFlash{ 0%,100%{ box-shadow:0 0 0 0 transparent; } 12%,48%,84%{ box-shadow:0 0 0 5px var(--hot); } 30%,66%{ box-shadow:0 0 0 0 transparent; } }
+  @keyframes recFlashOpen{ 0%,100%{ box-shadow:0 0 0 0 transparent; } 12%,48%,84%{ box-shadow:0 0 0 3px #fff, 0 0 0 7px #111827, 0 0 18px 8px rgba(255,255,255,.55); } 30%,66%{ box-shadow:0 0 0 0 transparent; } }
+  .rec-sb.flash, .rec-li.flash{ animation:recFlash 2s ease-out 1; }
+  .rec-sb.open.flash, .rec-li.open.flash{ animation-name:recFlashOpen; }
+  /* "Dnes": a round button with a contrasting outline; pressing it makes today's row pulse so the eye finds it */
+  .btn.btn-today{ border:2px solid var(--hot); border-radius:999px; font-weight:800; padding:6px 15px; }
+  .btn.btn-today:hover{ background:color-mix(in srgb, var(--hot) 16%, var(--surface)); }
+  .today-flash{ position:relative; }
+  .today-flash::after{ content:''; position:absolute; inset:0; pointer-events:none; z-index:20; border-radius:inherit; background:color-mix(in srgb, var(--hot) 40%, transparent); box-shadow:inset 0 0 0 4px var(--hot); animation:todayFlash 2s ease-in-out 1 forwards; }
+  @keyframes todayFlash{ 0%{ opacity:0; } 12%,45%,78%{ opacity:1; } 28%,62%{ opacity:.1; } 100%{ opacity:0; } }
+  @media (prefers-reduced-motion: reduce){ .today-flash::after{ animation:todayFlashStill 1.6s linear 1 forwards; } @keyframes todayFlashStill{ 0%,75%{ opacity:1; } 100%{ opacity:0; } } }
   /* launch-77: compact tiles (name + time fill the tile), notes per day beside the calendar */
   :root{ --rec-open:#E3000F;   /* "voľné": a loud, pure red (white text on it stays readable), the same in light and dark */
          --swatch-indigo:#4338CA; --swatch-indigo-ink:#FFFFFF; --swatch-brown:#92400E; --swatch-brown-ink:#FFFFFF; --swatch-slate:#475569; --swatch-slate-ink:#FFFFFF;
@@ -679,7 +687,6 @@
   .rec-sb .rec-n{ font-size:15px; font-weight:800; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .rec-sb .rec-t{ font-size:12.5px; font-weight:600; line-height:1.15; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .rec-sb .rec-q{ display:inline-block; background:var(--warning); color:#fff; border-radius:6px; padding:0 4px; margin-right:4px; font-size:12px; line-height:1.35; vertical-align:1px; }
-  .rec-sb .rec-x{ top:50%; transform:translateY(-50%); }
   .rec-wrap .cal-rows{ min-width:0; }
   .rec-notes{ flex:0 0 var(--notes-w, 220px); width:var(--notes-w, 220px); padding:4px 8px; border-left:1px solid var(--border-soft); font-size:12.5px; line-height:1.3; display:flex; flex-wrap:wrap; align-content:center; align-items:center; gap:3px 5px; cursor:pointer; background:var(--surface); }
   .hrow.day-alt .rec-notes{ background-color:color-mix(in srgb, var(--accent) 17%, var(--surface)); }
@@ -972,7 +979,7 @@
           <span class="scope-badge" id="scopeBadge" hidden></span>
           <button type="button" class="fresh-tag" id="freshTag" hidden></button>
           <button class="btn btn-sm" id="nextDay">&rarr;</button>
-          <button class="btn btn-sm" id="todayBtn">Dnes</button>
+          <button class="btn btn-sm btn-today" id="todayBtn">Dnes</button>
           <button class="btn btn-sm btn-primary" id="nowBtn" hidden title="Vrátiť kalendár na aktuálny čas">⟲ Teraz</button>
           <div class="tabs" style="padding:3px;">
             <button class="tab" data-mode="day" id="modeDay">Deň</button>
@@ -1224,7 +1231,7 @@
               <button class="btn btn-sm" type="button" id="recPrev" aria-label="Predošlý týždeň">‹</button>
               <span class="rec-week-label" id="recWeekLabel"></span>
               <button class="btn btn-sm" type="button" id="recNext" aria-label="Nasledujúci týždeň">›</button>
-              <button class="btn btn-sm" type="button" id="recToday">Dnes</button>
+              <button class="btn btn-sm btn-today" type="button" id="recToday">Dnes</button>
               <div class="tabs rec-opts" id="recMode" style="padding:3px;" title="Ako sa smeny zobrazujú (nič sa tým nemení)">
                 <button class="tab" type="button" data-mode="day">Deň</button>
                 <button class="tab active" type="button" data-mode="week">Týždeň</button>
@@ -2202,6 +2209,15 @@
   var selectedDate = TODAY;
   var viewMode = 'week';
 
+  // makes an element pulse for about two seconds (today's row after "Dnes")
+  function flashEl(el){ if(!el) return; el.classList.remove('today-flash'); void el.offsetWidth; el.classList.add('today-flash'); setTimeout(function(){ el.classList.remove('today-flash'); }, 2200); }
+  var pendingFlash = false;   // after "Dnes": once the calendar is drawn and scrolled, today's row flashes
+  function flashTodayCal(){
+    var t = isoOf(new Date()), el;
+    if(document.getElementById('calGridWrap').offsetParent === null) el = document.querySelector('#agendaList .agenda-daygrp[data-d="' + t + '"]');
+    else { var b = document.querySelector('[data-day-body="' + t + '"]'); el = b && b.closest('.cal-dayrow'); }
+    flashEl(el);
+  }
   var pendingScroll = null;   // {date, smooth}: after the next render, bring that day's row into view (month view)
   document.getElementById('modeDay').addEventListener('click', function(){ viewMode='day'; syncModeButtons(); renderCalendar(); });
   document.getElementById('modeWeek').addEventListener('click', function(){ viewMode='week'; syncModeButtons(); renderCalendar(); });
@@ -2559,6 +2575,7 @@
     renderAgenda(dates);
     calDates = dates; drawNow(); followNow(); updateChips(); updateNowBtn();
     if(pendingScroll){ var ps = pendingScroll; pendingScroll = null; scrollToDay(ps.date, ps.smooth); }
+    if(pendingFlash){ pendingFlash = false; setTimeout(flashTodayCal, 380); }
   }
 
   var SK_DOW = ['ne','po','ut','st','štv','pi','so'];
@@ -2690,7 +2707,7 @@
   window.addEventListener('scroll', function(){ if(viewMode === 'month' && !chipRaf) chipRaf = requestAnimationFrame(function(){ chipRaf = 0; updateChips(); }); }, {passive:true});
   document.getElementById('prevDay').addEventListener('click', function(){ if(viewMode==='month') stepMonth(-1); else selectedDate = addDays(selectedDate, viewMode==='week'?-7:-1); if(viewMode!=='month' && isPhoneList()) pendingScroll = {date:isoOf(startOfWeek(selectedDate)), smooth:true}; renderCalendar(); });
   document.getElementById('nextDay').addEventListener('click', function(){ if(viewMode==='month') stepMonth(1); else selectedDate = addDays(selectedDate, viewMode==='week'?7:1); if(viewMode!=='month' && isPhoneList()) pendingScroll = {date:isoOf(startOfWeek(selectedDate)), smooth:true}; renderCalendar(); });
-  document.getElementById('todayBtn').addEventListener('click', function(){ selectedDate = isoOf(new Date()); following = true; pendingScroll = {date:selectedDate, smooth:true}; renderCalendar(); });   // every view: bring today's row (or, on a phone, its first list entry) into view
+  document.getElementById('todayBtn').addEventListener('click', function(){ selectedDate = isoOf(new Date()); following = true; pendingScroll = {date:selectedDate, smooth:true}; pendingFlash = true; renderCalendar(); });   // every view: bring today's row (or, on a phone, its first list entry) into view
   document.getElementById('addSessionBtn').addEventListener('click', function(){ openModal(null, {date:selectedDate, start:'16:00', durationMin:60}); });
 
   // ---------- modal ----------
@@ -4822,7 +4839,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-12-12-launch-87', serverBuild = '?';
+  var PAGE_BUILD = '2026-12-12-launch-89', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
@@ -6590,6 +6607,7 @@
       }).join('') + '</div><button type="button" class="btn agenda-step" data-step="1">Ďalší týždeň ›</button>';
       box.innerHTML = html;
       if(rec.follow){ rec.follow = false; var tgt = dates.indexOf(TODAY) >= 0 ? TODAY : dates[0]; setTimeout(function(){ recScrollTo(tgt, false); }, 0); }
+      if(rec.todayFlash){ rec.todayFlash = false; setTimeout(function(){ flashEl(box.querySelector('.rec-lh[data-d="' + TODAY + '"]')); }, 250); }
       return;
     }
     // the visible hours: the desk's day, widened when a shift reaches outside it, but never before 7:00; the end is always 22:30.
@@ -6636,10 +6654,8 @@
       var tiles = pk.items.map(function(x){
         var s = x.s, c = recTileColor(s), a = Math.max(toMin(s.start), lo), b = Math.min(toMin(s.end), hi), w = (b - a) / 60 * pxh;
         if(b <= a) return '';
-        var roomy = w >= recTextW(s) + 84, can = recCanEdit(s);
         return '<div class="session-block rec-sb' + (s.personId === me.id ? ' mine' : '') + (recEnded(s) ? ' past' : '') + (s.open ? ' open' : '') + (s.tbc ? ' tbc' : '') + (s._pend ? ' pend' : '') + (s.id === rec.flashId ? ' flash' : '') + '" data-id="' + esc(s.id) + '" style="left:' + xOf(a) + 'px; width:' + w + 'px; top:' + (x.lane * REC_LANE) + 'px; height:' + (REC_LANE - 4) + 'px; background-color:var(--swatch-' + c + '); color:var(--swatch-' + c + '-ink);" title="' + esc((s.open ? 'VOĽNÉ ' : s.personName + ' ') + s.start + '–' + s.end + (s.tbc ? ' · na potvrdenie' : '') + (s.notes ? ' · ' + s.notes : '')) + '">' +
-          '<div class="rec-n">' + (s.tbc ? '<span class="rec-q" title="na potvrdenie">?</span>' : '') + (s.open ? 'VOĽNÉ' : esc(s.personName)) + '</div><div class="rec-t">' + s.start + '–' + s.end + (s.notes ? ' · ' + esc(s.notes) : '') + '</div>' +
-          (roomy && s.open && can && !s._pend ? '<span class="rec-x" data-drop="' + esc(s.id) + '" title="Túto smenu netreba obsadiť – odstrániť">✕ netreba</span>' : '') + '</div>';
+          '<div class="rec-n">' + (s.tbc ? '<span class="rec-q" title="na potvrdenie">?</span>' : '') + (s.open ? 'VOĽNÉ' : esc(s.personName)) + '</div><div class="rec-t">' + s.start + '–' + s.end + (s.notes ? ' · ' + esc(s.notes) : '') + '</div>' + '</div>';
       }).join('');
       var now = '';
       if(date === TODAY && todayShown) now = '<div class="rec-now-past" style="width:' + xOf(nm) + 'px;"></div><div class="rec-now" style="left:' + xOf(nm) + 'px;"></div>';
@@ -6652,10 +6668,18 @@
     var sc = document.getElementById('recScroll');
     sc.dataset.lo = lo; sc.dataset.pxh = pxh;
     rec.follow = false;
+    if(rec.todayFlash){   // "Dnes": bring today's row into view if needed, then make it pulse
+      rec.todayFlash = false;
+      var tb = box.querySelector('.hrow-body[data-date="' + TODAY + '"]'), trow = tb && tb.closest('.cal-dayrow');
+      if(trow){
+        var tr = trow.getBoundingClientRect(), pinH = (document.getElementById('recPin') || {offsetHeight:0}).offsetHeight || 0;
+        if(tr.top < 90 + pinH || tr.bottom > window.innerHeight - 60) trow.scrollIntoView({block:'center', behavior:'smooth'});
+        setTimeout(function(){ flashEl(trow); }, 400);
+      }
+    }
     if(rec.flashId){ var fid = rec.flashId; rec.flashId = ''; var fe = box.querySelector('.rec-sb[data-id="' + fid.replace(/"/g, '') + '"]'); if(fe) fe.scrollIntoView({block:'center', behavior:'smooth'}); }
   }
   document.getElementById('recGrid').addEventListener('click', function(e){
-    var dr = e.target.closest('[data-drop]'); if(dr){ recDropOpen(dr.dataset.drop); return; }
     var ndc = e.target.closest('[data-nd]'); if(ndc){ if(recNoteCan(ndc.dataset.nd)) ndOpen(ndc.dataset.nd); return; }
     var el = e.target.closest('.rec-sb, .rec-li[data-id]');
     if(el){
@@ -6678,7 +6702,7 @@
     rec.byPerson = this.checked; try{ localStorage.setItem('rozpis_rec_byp', rec.byPerson ? '1' : '0'); }catch(x){}
     track('rec_byperson_' + (rec.byPerson ? 'on' : 'off')); recDrawWeek();
   });
-  document.getElementById('recToday').addEventListener('click', function(){ rec.anchor = TODAY; rec.follow = true; recDrawWeek(); });
+  document.getElementById('recToday').addEventListener('click', function(){ rec.anchor = TODAY; rec.follow = true; rec.todayFlash = true; recDrawWeek(); });
   document.getElementById('recMode').addEventListener('click', function(e){
     var b = e.target.closest('.tab'); if(!b) return;
     var m = b.dataset.mode, wasList = rec.list;
@@ -6995,11 +7019,6 @@
     askConfirm((fut ? 'Vymazať túto a všetky ďalšie smeny opakovania (' + recN(left, ['smena', 'smeny', 'smien']) + ', ' + fmtShortDate(sh.date) + ' – ' + fmtShortDate(sh.sEnd) + ')' : 'Vymazať smenu ' + (sh.personId ? recPersonName(sh.personId) : '(voľné)') + ', ' + fmtShortDate(sh.date) + ' ' + sh.start + '–' + sh.end) + '?', 'Vymazať', 'Zrušiť', function(){
       track('rec_delete'); closeShift(); var b = {rid:recNewRid(), del:[sh.id]}; if(fut) b.future = true; recCommit(b, fut ? 'Smeny vymazané ✓' : 'Smena vymazaná ✓');
     });
-  }
-  // "✕ netreba" on an open shift: nobody is needed there after all, so the shift goes and the time is plain stripes again
-  function recDropOpen(id){
-    var sh = rec.shifts.filter(function(x){ return x.id === id; })[0]; if(!sh || !sh.open || sh._tmp || !recCanEdit(sh)) return;
-    track('rec_drop_open'); recCommit({rid:recNewRid(), del:[id]}, 'Voľná smena odstránená ✓');
   }
 
 
