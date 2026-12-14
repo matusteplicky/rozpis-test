@@ -755,6 +755,16 @@
   .rec-daysw{ font-size:12px; padding:2px 4px; margin-left:6px; }
   .rec-todo.float{ position:fixed; left:50%; transform:translateX(-50%); bottom:14px; z-index:45; width:min(640px, calc(100% - 24px)); margin:0; box-shadow:0 8px 26px rgba(0,0,0,.4); }
   @media (max-width:820px){ .rec-todo.float{ bottom:84px; } }   /* above the round "+ Smena" button */
+  .rec-todo-x{ flex:none; border:none; background:transparent; color:inherit; font:inherit; font-size:16px; line-height:1; min-width:32px; min-height:32px; border-radius:8px; cursor:pointer; opacity:.75; }
+  .rec-todo-x:hover{ opacity:1; background:color-mix(in srgb, currentColor 14%, transparent); }
+  .rec-todo-tab{ position:fixed; right:0; bottom:14px; z-index:45; min-width:56px; height:46px; padding:0 12px 0 14px; border:none; border-radius:14px 0 0 14px; background:var(--rec-open, #E3000F); color:#fff; font:inherit; font-size:16px; font-weight:800; display:flex; align-items:center; justify-content:center; gap:6px; cursor:pointer; box-shadow:-3px 4px 14px rgba(0,0,0,.35); }
+  .rec-todo-tab[hidden]{ display:none; }
+  .rec-todo-tab.t{ background:var(--warning); color:#111827; }
+  .rec-todo-tab.ok{ background:var(--surface-2); color:var(--ink-dim); border:1px solid var(--border); border-right:none; box-shadow:-2px 3px 10px rgba(0,0,0,.2); }
+  @media (max-width:820px){ .rec-todo-tab{ bottom:84px; } }
+  body.rec-brushing .rec-todo-tab{ bottom:74px; }
+  body.rec-sidepal.rec-brushing .rec-todo-tab{ bottom:14px; }
+  @media (max-width:820px){ body.rec-brushing .rec-todo-tab{ bottom:128px; } }
   .rec-todo-nav{ display:inline-flex; gap:4px; margin-left:auto; }
   .rec-todo-nav .btn{ min-width:34px; }
   .rec-now{ position:absolute; top:0; bottom:0; width:2px; margin-left:-1px; background:var(--danger); z-index:3; pointer-events:none; }
@@ -1260,7 +1270,7 @@
           </div>
         </div>
         <div class="search-results" id="recSearchRes" hidden></div>
-        <div id="recTodoWrap"><div class="rec-todo" id="recTodo" hidden></div></div>
+        <div id="recTodoWrap"><div class="rec-todo" id="recTodo" hidden></div><button type="button" class="rec-todo-tab" id="recTodoTab" hidden></button></div>
         <div class="rec-brush" id="recBrush" hidden></div>
         <div id="recGrid"></div>
         <div class="stmt-note"><span id="recLegColors"></span><span class="rec-leg"><i class="lg-open"></i> voľná – treba ju obsadiť</span> <span class="rec-leg"><i class="lg-tbc"></i> na potvrdenie – treba overiť</span> <span class="rec-leg"><i class="lg-stripe"></i> otvorené, nikto nenaplánovaný</span>
@@ -4839,7 +4849,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-12-12-launch-89', serverBuild = '?';
+  var PAGE_BUILD = '2026-12-14-launch-91', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
@@ -5562,6 +5572,7 @@
           '<div id="calState" class="cal-help">Načítava sa…</div>' +
           '<div id="calReady" hidden>' +
             '<div class="cal-row"><a class="btn btn-primary" id="calGoogle" target="_blank" rel="noopener">Pridať do Google Kalendára</a><a class="btn" id="calApple">Pridať do Apple Kalendára</a></div>' +
+            '<div class="cal-help" id="calPhoneHelp">Na telefóne s Androidom sa kalendár nemusí zobraziť hneď. Otvorte <a href="https://calendar.google.com/calendar/syncselect" target="_blank" rel="noopener">calendar.google.com/calendar/syncselect</a>, prihláste sa účtom, do ktorého ste ho pridali, a kalendár zaškrtnite. Ak máte v telefóne dva Google účty, skontrolujte, že je zapnutý ten správny.</div>' +
             '<div><div class="cal-help" style="margin:2px 0 4px;">Alebo vložte tento odkaz do svojho kalendára:</div>' +
             '<div class="cal-row" style="flex-wrap:nowrap;"><input class="cal-url" id="calUrlBox" type="text" readonly><button class="btn" type="button" data-cal="copy">Kopírovať</button></div></div>' +
             '<details class="cal-help"><summary>Ako to pridať ručne</summary>' +
@@ -6416,7 +6427,8 @@
   function recMonthName(k){ var n = MONTH_FULL[Number(k.slice(5, 7)) - 1] || k; return n.charAt(0).toUpperCase() + n.slice(1) + (k.slice(0, 4) !== TODAY.slice(0, 4) ? ' ' + k.slice(0, 4) : ''); }
   function recDrawTodo(){
     var box = document.getElementById('recTodo'), td = recTodo();
-    if(rec.enabled === null || (!td.open.length && !td.tbc.length)){ box.hidden = true; box.innerHTML = ''; box.classList.remove('float'); document.getElementById('recTodoWrap').style.minHeight = ''; return; }
+    if(rec.enabled === null || (!td.open.length && !td.tbc.length)){ box.hidden = true; box.innerHTML = ''; box.classList.remove('float'); document.getElementById('recTodoWrap').style.minHeight = ''; rec.todoHas = false; recTodoTabSync(); return; }
+    rec.todoHas = true;
     box.hidden = false; box.className = 'rec-todo' + (td.open.length ? '' : ' tbc-only');
     var ms = recTodoMonths(), cur = rec.anchor.slice(0, 7), others = ms.order.filter(function(k){ return k !== cur; });
     var show = rec.todoAll ? ms.order : ms.order.filter(function(k){ return k === cur; });
@@ -6429,12 +6441,59 @@
         return '<button type="button" class="rec-tm' + (x.o ? '' : ' t') + '" data-tm="' + k + '" title="Prejsť na prvú v tomto mesiaci"><b>' + esc(recMonthName(k)) + ':</b> ' +
           (x.o ? recN(x.o, ['voľná', 'voľné', 'voľných']) : '') + (x.o && x.t ? ' · ' : '') + (x.t ? x.t + ' na potvrdenie' : '') + '</button>';
       }).join('') + more + '</span>' +
-      '<span class="rec-todo-nav"><button type="button" class="btn btn-sm" data-todo="-1" title="Predošlá" aria-label="Predošlá">‹</button><button type="button" class="btn btn-sm" data-todo="1" title="Ďalšia" aria-label="Ďalšia">›</button></span>';
+      '<span class="rec-todo-nav"><button type="button" class="btn btn-sm" data-todo="-1" title="Predošlá" aria-label="Predošlá">‹</button><button type="button" class="btn btn-sm" data-todo="1" title="Ďalšia" aria-label="Ďalšia">›</button></span>' +
+      '<button type="button" class="rec-todo-x" data-todomin="1" title="Skryť (ostane malý štvorec na boku)" aria-label="Skryť">✕</button>';
+    // the little tab on the side: the same count as the bar
+    var tab = document.getElementById('recTodoTab'), no = 0, nt = 0;
+    show.forEach(function(k){ no += ms.bym[k].o; nt += ms.bym[k].t; });
+    tab.className = 'rec-todo-tab' + (no ? '' : nt ? ' t' : ' ok');
+    tab.innerHTML = no || nt ? '<span aria-hidden="true">⚠</span><span>' + (no || nt) + '</span>' : '<span aria-hidden="true">✓</span>';
+    tab.title = 'Ukázať späť: ' + (no ? recN(no, ['voľná smena', 'voľné smeny', 'voľných smien']) : nt ? nt + ' na potvrdenie' : 'všetko obsadené');
+    tab.setAttribute('aria-label', tab.title);
+    if(rec.todoMin){ box.hidden = true; box.classList.remove('float'); document.getElementById('recTodoWrap').style.minHeight = ''; }
     recFloat();
   }
+  function recTodoTabSync(){
+    var tab = document.getElementById('recTodoTab'); if(!tab) return;
+    tab.hidden = !(rec.todoMin && rec.todoHas && !recView.hidden && rec.sub === 'week');
+  }
+  // Hide the bar into the little tab on the side, and bring it back: a copy of the bar flies there and back, so the eye follows it
+  function recTodoMin(on){
+    var box = document.getElementById('recTodo'), tab = document.getElementById('recTodoTab');
+    if(rec.todoBusy || !box || !tab || (!!rec.todoMin === !!on)) return;
+    var calm = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches, can = !calm && box.animate;
+    var from, ghost, finished = false;
+    function ghostOf(el, r){
+      var g = el.cloneNode(true); g.removeAttribute('id'); g.classList.remove('float'); g.hidden = false;
+      g.style.cssText = 'position:fixed;left:' + r.left + 'px;top:' + r.top + 'px;width:' + r.width + 'px;height:' + r.height + 'px;margin:0;transform-origin:0 0;z-index:1300;pointer-events:none;box-shadow:0 8px 26px rgba(0,0,0,.4);';
+      document.body.appendChild(g); return g;
+    }
+    function fly(r1, r2, done){
+      var kf = [{transform:'none', opacity:1}, {transform:'translate(' + (r2.left - r1.left) + 'px,' + (r2.top - r1.top) + 'px) scale(' + (r2.width / r1.width) + ',' + (r2.height / r1.height) + ')', opacity:.3}];
+      var a = ghost.animate(on ? kf : kf.slice().reverse(), {duration:430, easing:'cubic-bezier(.45,0,.2,1)', fill:'forwards'});
+      function end(){ if(finished) return; finished = true; ghost.remove(); rec.todoBusy = false; done(); }
+      a.onfinish = end; setTimeout(end, 900);
+    }
+    rec.todoBusy = true;
+    if(on){
+      var r1 = box.getBoundingClientRect(); if(can) ghost = ghostOf(box, r1);
+      rec.todoMin = true; recDrawTodo(); recTodoTabSync();
+      if(!can || r1.width < 2){ rec.todoBusy = false; return; }
+      tab.style.visibility = 'hidden';
+      fly(r1, tab.getBoundingClientRect(), function(){ tab.style.visibility = ''; if(tab.animate) tab.animate([{transform:'translateX(22px)'}, {transform:'translateX(-7px)'}, {transform:'none'}], {duration:380, easing:'ease-out'}); });
+    } else {
+      var t1 = tab.getBoundingClientRect();
+      rec.todoMin = false; recDrawTodo(); recTodoTabSync();
+      if(!can || t1.width < 2 || box.hidden){ rec.todoBusy = false; return; }
+      var r2 = box.getBoundingClientRect(); ghost = ghostOf(box, r2); box.style.visibility = 'hidden';
+      fly(r2, t1, function(){ box.style.visibility = ''; });   // the copy sits on the bar and flies back from the tab
+    }
+  }
+  document.getElementById('recTodoTab').addEventListener('click', function(){ track('rec_todo_show'); recTodoMin(false); });
   // When the bar has scrolled out of sight (you are down in the calendar), it floats at the bottom of the screen instead
   function recFloat(){
     var box = document.getElementById('recTodo'), wrap = document.getElementById('recTodoWrap'); if(!box || !wrap) return;
+    recTodoTabSync();
     var pad = document.getElementById('rec-week');
     if(recView.hidden || rec.sub !== 'week' || box.hidden){ box.classList.remove('float'); wrap.style.minHeight = ''; pad.style.paddingBottom = ''; return; }
     var fl = box.classList.contains('float');
@@ -6446,6 +6505,7 @@
   window.addEventListener('scroll', recFloat, {passive:true});
   // ‹ › walk through everything that needs attention (open and unclear ones together, by date) and go round at the ends
   document.getElementById('recTodo').addEventListener('click', function(e){
+    if(e.target.closest('[data-todomin]')){ track('rec_todo_hide'); recTodoMin(true); return; }
     if(e.target.closest('[data-tmall]')){ rec.todoAll = !rec.todoAll; track('rec_todo_all_' + (rec.todoAll ? 'on' : 'off')); recDrawTodo(); return; }
     var tm = e.target.closest('[data-tm]');
     if(tm){
