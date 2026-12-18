@@ -287,6 +287,7 @@
   @keyframes chgfade{ 0%, 70%{ outline-color:var(--accent); } 100%{ outline-color:transparent; } }
   body.ro .edit-trainer{ pointer-events:none; opacity:0.55; }
   .team-contact{ font-size:11px; color:var(--ink-dim); }
+  .team-tel{ font-size:13px; font-weight:600; white-space:nowrap; margin-top:1px; }   /* the phone number: its own line, readable, tap-to-call */
   .outdated-banner{ display:flex; gap:12px; align-items:center; justify-content:space-between; background:var(--warning-soft); border-color:var(--warning); font-weight:600; }
   .outdated-banner[hidden]{ display:none; }
   #calOverlay .modal{ width:min(520px, 100%); }
@@ -950,6 +951,7 @@
       <button class="btn btn-ghost btn-sm" id="userMenuBtn" type="button" aria-label="Účet" title="Účet a odhlásenie" aria-haspopup="true" aria-expanded="false"><span class="ico"><svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/></svg></span><span class="lbl">Účet ▾</span><span class="user-name" id="userName"></span></button>
       <div class="user-menu-pop" id="userMenu" hidden>
         <div class="user-menu-who" id="userMenuWho"></div>
+        <button class="btn btn-ghost btn-sm" id="profileBtn" type="button" hidden>Môj profil</button>
         <button class="btn btn-ghost btn-sm" id="signOutBtn" type="button">Odhlásiť</button>
         <button class="btn btn-ghost btn-sm" id="signOutAllBtn" type="button" title="Odhlási vás na všetkých zariadeniach">Odhlásiť všade</button>
       </div>
@@ -1583,6 +1585,21 @@
   </div>
 </div>
 
+<!-- "Môj profil": a person edits their own display name and phone; the e-mail can only be changed by Recepcia or the owner -->
+<div class="modal-overlay" id="profileOverlay" hidden>
+  <div class="modal" style="width:420px;" role="dialog" aria-modal="true" aria-label="Môj profil">
+    <div class="modal-head"><h3 style="font-size:15px;">Môj profil</h3><button class="btn btn-ghost btn-sm" id="profileClose" type="button" aria-label="Zavrieť">✕</button></div>
+    <div class="modal-body">
+      <div class="field"><label for="pf-name">Meno <span>(zobrazuje sa v rozpise)</span></label><input id="pf-name" type="text" maxlength="60" autocomplete="off"></div>
+      <div class="field"><label for="pf-phone">Telefón <span>(vidí len admin a majiteľ)</span></label><input id="pf-phone" type="tel" placeholder="0900 000 000" autocomplete="off"></div>
+      <div class="field"><label for="pf-email">E-mail</label><input id="pf-email" type="text" readonly disabled></div>
+      <div style="font-size:12px; color:var(--ink-dim);">E-mail tu zmeniť nemožno. Ak sa zmenil, napíšte recepcii alebo Katke, zmenia ho za vás.</div>
+      <div id="pf-err" class="err" style="color:var(--danger); font-size:12.5px;" role="alert"></div>
+    </div>
+    <div class="modal-foot"><span></span><button class="btn btn-primary" id="profileSave" type="button">Uložiť</button></div>
+  </div>
+</div>
+
 <!-- "Just this / this and all future" question for Zrušiť and Natrvalo vymazať -->
 <div class="modal-overlay" id="scopeOverlay" hidden style="z-index:60;">
   <div class="modal" style="width:420px;">
@@ -1795,8 +1812,8 @@
   }
   // Closed = completed, paid or already over — records money may depend on.
   function isClosedForTrainer(s){ return !!s.paid || s.status==='completed' || hasEnded(s); }
-  // Cancel/reinstate: only the sole trainer, only while still upcoming and unpaid.
-  function canTrainerToggleCancel(s){ return isAssigned(s) && s.trainerIds.length===1 && !hasEnded(s) && !s.paid; }
+  // Cancel/reinstate: only the sole trainer, only while still upcoming and unpaid, and only when the training needs 0 or 1 trainer (a group that still needs more people is not theirs alone to cancel).
+  function canTrainerToggleCancel(s){ return isAssigned(s) && s.trainerIds.length===1 && s.requiredTrainers<=1 && !hasEnded(s) && !s.paid; }
   // Delete (to take back a mistake, e.g. a training entered in the past): a trainer may delete a training only if they created it, are the only trainer on it,
   // it is not paid, and it was created less than TRAINER_DELETE_HOURS ago. The server checks the same rule (rozpis-write.gs, canTrainerDelete).
   var TRAINER_DELETE_HOURS = 12;
@@ -1804,6 +1821,12 @@
     if(!isTrainerRole() || READ_ONLY || s._archived || s.paid) return false;
     if(!s.createdById || s.createdById!==currentTrainerId || s.trainerIds.length!==1 || s.trainerIds[0]!==currentTrainerId) return false;
     var t = Date.parse(s.createdAt || ''); return !isNaN(t) && Date.now() - t <= TRAINER_DELETE_HOURS*3600000;
+  }
+
+  // A trainer may also delete a repeating training that has not happened yet, is not paid and has nobody else on it (the page then asks "this one" or "this and all later").
+  // The server checks the same rule (rozpis-write.gs, canTrainerDelete).
+  function canTrainerDeleteSeries(x){
+    return isTrainerRole() && !READ_ONLY && !x._archived && !!x.seriesId && !x.paid && x.status!=='completed' && !hasEnded(x) && x.trainerIds.length===1 && x.trainerIds[0]===currentTrainerId && x.requiredTrainers<=1;
   }
 
   // ---- people who only do private work ("externý") and people managed by an admin ("bez prístupu") ----
@@ -2152,6 +2175,7 @@
     var roleTxt = isOwnerRole() ? 'Majiteľ' : (isAdminOrOwnerRole() ? 'Admin' : (isRecOnly() ? 'Recepcia (bez tréningov)' : 'Tréner'));
     document.getElementById('userName').textContent = trainerName(currentTrainerId);   // phone: just the name next to the person icon
     document.getElementById('userMenuWho').textContent = trainerName(currentTrainerId) + ' · ' + roleTxt;
+    document.getElementById('profileBtn').hidden = !me || READ_ONLY;   // "Môj profil" needs the live server
     el.classList.remove('keep');
     if(isOwnerRole()){
       el.innerHTML = '<span><b>Majiteľ &mdash; '+name+'</b></span>';
@@ -3144,14 +3168,15 @@
     if(s && !READ_ONLY && !s._archived && (!isTrainerRole() || canTrainerToggleCancel(s))){
       var cancelBtn = document.createElement('button');
       cancelBtn.className = 'btn btn-sm'; cancelBtn.textContent = s.status==='cancelled' ? 'Obnoviť tréning' : 'Zrušiť tréning';
-      var isSeriesAdmin = !!s.seriesId && !isTrainerRole();   // recepcia / owner on a repeating training: cancel and delete first ask "just this or this and all future"
+      var mineOnly = isTrainerRole();   // a trainer only touches the trainings where they are the only trainer (never other people's)
+      var isSeriesAdmin = !!s.seriesId && (!mineOnly || canTrainerToggleCancel(s));   // recepcia / owner (and a trainer on their own series) on a repeating training: cancel and delete first ask "just this or this and all future"
       function isClosedS(x){ return !!x.paid || x.status==='completed' || hasEnded(x); }   // already happened or paid: hours and payments depend on it
       function doCancelOne(){
         var was = s.status; s.status='cancelled'; logChange('cancelled', s, {wasCompleted: was==='completed' || hasEnded(s)});
         stampEdited(s); saveState(); closeModal(); renderAll();
       }
       // series cancel: this one (the one that was opened) plus later ones that have not happened yet; finished and paid ones are never touched
-      function cancelFutureSet(){ return sessions.filter(function(x){ return x.seriesId===s.seriesId && x.date>=s.date && x.status!=='cancelled' && (x.id===s.id || !isClosedS(x)); }); }
+      function cancelFutureSet(){ return sessions.filter(function(x){ return x.seriesId===s.seriesId && x.date>=s.date && x.status!=='cancelled' && (x.id===s.id || (!isClosedS(x) && (!mineOnly || canTrainerToggleCancel(x)))); }); }
       function doCancelFuture(){
         var list = cancelFutureSet();
         list.forEach(function(x){ x.status='cancelled'; stampEdited(x); });
@@ -3170,7 +3195,7 @@
         if(isTrainerRole() && !canTrainerToggleCancel(s)) return;
         if(s.status==='cancelled'){
           if(isSeriesAdmin){
-            var back = sessions.filter(function(x){ return x.seriesId===s.seriesId && x.date>=s.date && x.status==='cancelled' && (x.id===s.id || !isClosedS(x)); });   // mirror of the series cancel: this one + later ones that have not happened yet
+            var back = sessions.filter(function(x){ return x.seriesId===s.seriesId && x.date>=s.date && x.status==='cancelled' && (x.id===s.id || (!isClosedS(x) && (!mineOnly || canTrainerToggleCancel(x)))); });   // mirror of the series cancel: this one + later ones that have not happened yet
             askScope('Obnoviť tréning', {t:'Len tento tréning', sub:'Ostatné ostanú zrušené'},
               {t:'Tento a nasledujúce tréningy', sub: back.length > 1 ? 'Obnoví ' + back.length + ' zrušených' : 'Žiadny ďalší zrušený tréning', off: back.length < 2},
               doReinstateOne, function(){
@@ -3184,28 +3209,28 @@
         }
         if(isSeriesAdmin){
           var nFut = cancelFutureSet().length, nKept = sessions.filter(function(x){ return x.seriesId===s.seriesId && x.date>=s.date && x.status!=='cancelled'; }).length - nFut;
-          askScope('Zrušiť tréning', {t:'Len tento tréning', sub:'Ostatné tréningy ostanú'}, {t:'Tento a budúce tréningy', sub:'Zruší ' + nFut + ' ' + trWord(nFut) + (nKept ? ' (' + nKept + ' ' + keepWord(nKept) + ' bezo zmeny: dokončené alebo zaplatené)' : '')}, guardClosed(doCancelOne), guardClosed(doCancelFuture), false);
+          askScope('Zrušiť tréning', {t:'Len tento tréning', sub:'Ostatné tréningy ostanú'}, {t:'Tento a budúce tréningy', sub:'Zruší ' + nFut + ' ' + trWord(nFut) + (nKept ? ' (' + nKept + ' ' + keepWord(nKept) + ' bezo zmeny: ' + (mineOnly ? 'dokončené, zaplatené alebo s iným trénerom' : 'dokončené alebo zaplatené') + ')' : '')}, guardClosed(doCancelOne), guardClosed(doCancelFuture), false);
           return;
         }
         guardClosed(doCancelOne)();
       });
       editArea.appendChild(cancelBtn);
-      if(!isTrainerRole()){
+      if(!isTrainerRole() || canTrainerDeleteSeries(s)){
         // Permanently delete this occurrence and every later one of the series. Occurrences that already ended, are completed, or are paid are
         // never touched (their hours and payments stay in the reports). The dialog shows exactly how many will go.
         function dfSplit(){
           var all = sessions.filter(function(x){ return x.seriesId===s.seriesId && x.date>=s.date; });
-          var del = all.filter(function(x){ return !(x.paid || x.status==='completed' || hasEnded(x)); });
+          var del = all.filter(function(x){ return !(x.paid || x.status==='completed' || hasEnded(x)) && (!mineOnly || canTrainerDeleteSeries(x)); });
           return {del:del, kept:all.length - del.length};
         }
         function doDeleteOne(){
-          if(isTrainerRole()) return;
+          if(isTrainerRole() && !canTrainerDeleteSeries(s)) return;
           logChange('deleted', s);
           sessions = sessions.filter(function(x){return x.id!==s.id;});
           saveState(); closeModal(); renderAll();
         }
         function doDeleteFuture(){
-          if(isTrainerRole()) return;
+          if(isTrainerRole() && !canTrainerDeleteSeries(s)) return;
           var sp = dfSplit();
           if(!sp.del.length){ toast('Nie je čo vymazať: minulé, dokončené a zaplatené tréningy sa nemažú.'); return; }
           var gone = {}; sp.del.forEach(function(x){ gone[x.id] = true; });
@@ -3228,14 +3253,14 @@
           if(!isSeriesAdmin){ armDel(e); return; }
           var sp = dfSplit();
           askScope('Natrvalo vymazať', {t:'Len tento tréning', sub:'Pozor, nedá sa vrátiť'},
-            {t:'Tento a budúce tréningy', sub: sp.del.length ? 'Vymaže ' + sp.del.length + ' ' + trWord(sp.del.length) + (sp.kept ? ' (' + sp.kept + ' ' + keepWord(sp.kept) + ' bezo zmeny: dokončené alebo zaplatené)' : '') + '. Pozor, nedá sa vrátiť.' : 'Nie je čo vymazať: minulé, dokončené a zaplatené sa nemažú', off: !sp.del.length},
+            {t:'Tento a budúce tréningy', sub: sp.del.length ? 'Vymaže ' + sp.del.length + ' ' + trWord(sp.del.length) + (sp.kept ? ' (' + sp.kept + ' ' + keepWord(sp.kept) + ' bezo zmeny: ' + (mineOnly ? 'dokončené, zaplatené alebo s iným trénerom' : 'dokončené alebo zaplatené') + ')' : '') + '. Pozor, nedá sa vrátiť.' : 'Nie je čo vymazať: minulé, dokončené a zaplatené sa nemažú', off: !sp.del.length},
             guardDelete(doDeleteOne), doDeleteFuture, true);
         });
         editArea.appendChild(delBtn);
       }
     }
 
-    if(s && canTrainerDelete(s)){
+    if(s && canTrainerDelete(s) && !canTrainerDeleteSeries(s)){
       var tDel = document.createElement('button');
       tDel.type = 'button'; tDel.className = 'btn btn-ghost btn-sm'; tDel.textContent = 'Vymazať tréning';
       tDel.addEventListener('click', armButtonFactory(function(){
@@ -3769,7 +3794,7 @@
         ? '<button class="btn btn-ghost btn-sm delete-trainer" data-id="'+t.id+'">Vymazať</button>'
         : '';
       return '<tr'+(t.hidden?' style="opacity:0.55;"':'')+'>'+
-        '<td>'+esc(t.name)+((t.email||t.phone)?'<div class="team-contact">'+esc(t.email||'')+(t.phone?' · '+esc(t.phone):'')+'</div>':'')+((t.signedIn===false && t.status==='active' && !t.hidden && !t.noAccess)?'<div class="team-contact" style="color:var(--warning);">ešte sa neprihlásil</div>':'')+(t.privateOnly?' <span class="tag-inactive" style="color:var(--accent);">externý</span>':'')+(t.noAccess?' <span class="tag-inactive">bez prístupu</span>':'')+'</td>'+
+        '<td>'+esc(t.name)+(t.phone?'<div class="team-tel"><a href="tel:'+esc(String(t.phone).replace(/[^\d+]/g,''))+'">'+esc(t.phone)+'</a></div>':'')+(t.email?'<div class="team-contact">'+esc(t.email)+'</div>':'')+((t.signedIn===false && t.status==='active' && !t.hidden && !t.noAccess)?'<div class="team-contact" style="color:var(--warning);">ešte sa neprihlásil</div>':'')+(t.privateOnly?' <span class="tag-inactive" style="color:var(--accent);">externý</span>':'')+(t.noAccess?' <span class="tag-inactive">bez prístupu</span>':'')+'</td>'+
         '<td>'+roleCell+'</td>'+
         '<td>'+deskCell+'</td>'+
         '<td>'+statusCell+'</td>'+
@@ -4849,7 +4874,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-12-14-launch-91', serverBuild = '?';
+  var PAGE_BUILD = '2026-12-18-launch-96', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
@@ -5572,7 +5597,7 @@
           '<div id="calState" class="cal-help">Načítava sa…</div>' +
           '<div id="calReady" hidden>' +
             '<div class="cal-row"><a class="btn btn-primary" id="calGoogle" target="_blank" rel="noopener">Pridať do Google Kalendára</a><a class="btn" id="calApple">Pridať do Apple Kalendára</a></div>' +
-            '<div class="cal-help" id="calPhoneHelp">Na telefóne s Androidom sa kalendár nemusí zobraziť hneď. Otvorte <a href="https://calendar.google.com/calendar/syncselect" target="_blank" rel="noopener">calendar.google.com/calendar/syncselect</a>, prihláste sa účtom, do ktorého ste ho pridali, a kalendár zaškrtnite. Ak máte v telefóne dva Google účty, skontrolujte, že je zapnutý ten správny.</div>' +
+            '<div class="cal-help" id="calPhoneHelp">Na telefóne s Androidom sa kalendár nemusí zobraziť hneď. Otvorte <a href="https://calendar.google.com/calendar/syncselect" target="_blank" rel="noopener">calendar.google.com/calendar/syncselect</a>, prihláste sa účtom, do ktorého ste ho pridali, a kalendár zaškrtnite.</div>' +
             '<div><div class="cal-help" style="margin:2px 0 4px;">Alebo vložte tento odkaz do svojho kalendára:</div>' +
             '<div class="cal-row" style="flex-wrap:nowrap;"><input class="cal-url" id="calUrlBox" type="text" readonly><button class="btn" type="button" data-cal="copy">Kopírovať</button></div></div>' +
             '<details class="cal-help"><summary>Ako to pridať ručne</summary>' +
@@ -5697,7 +5722,7 @@
       (admin ? '<p>Admin a majiteľ vidia aj <b>Prehľad</b> (hodiny a export do CSV), <b>Všetci tréneri</b> (tréningy Vertigo všetkých trénerov, majiteľ tu značí platby) a <b>Zmeny</b> (kto čo zmenil: samostatne zmeny trénerov, adminov, majiteľa a tímu; červené je spätná zmena po začiatku tréningu).</p>' : '')]);
     if(admin) S.push(['Tím', false, '<p>V záložke <b>Tím</b> sa pridávajú a upravujú ľudia, ich úloha (majiteľ, admin, tréner) a prístup. Zmena prístupu platí hneď.</p>']);
     S.push(['Obnoviť', false,
-      '<p>Tlačidlo <b>Obnoviť</b> (v úzkom okne ikona so šípkami v kruhu) načíta aktuálny stav zo servera — použite ho, ak podozrievate, že vidíte staré údaje alebo keď niečo nefunguje ako má. Ak je medzitým zverejnená novšia verzia stránky, načíta aj tú. Tlačidlo <b>Účet</b> (ikona osoby) ukrýva <b>Odhlásiť</b> a <b>Odhlásiť všade</b>.</p>']);
+      '<p>Tlačidlo <b>Obnoviť</b> (v úzkom okne ikona so šípkami v kruhu) načíta aktuálny stav zo servera — použite ho, ak podozrievate, že vidíte staré údaje alebo keď niečo nefunguje ako má. Ak je medzitým zverejnená novšia verzia stránky, načíta aj tú. Tlačidlo <b>Účet</b> (ikona osoby) ukrýva <b>Môj profil</b> (zmena mena a telefónu; e-mail mení recepcia alebo Katka), <b>Odhlásiť</b> a <b>Odhlásiť všade</b>.</p>']);
     S.push(['Ochrana súkromia', false,
       '<p>Stránka anonymne počíta, ktoré funkcie sa používajú (napr. koľkokrát sa otvorila záložka Reporty) — len počty podľa úlohy, <b>bez mien</b> a bez obsahu tréningov. Slúži to iba na zlepšovanie stránky.</p>']);
     return S;
@@ -6123,6 +6148,40 @@
     pop.addEventListener('click', closeMenu);
     document.addEventListener('click', function(e){ if(!pop.hidden && !wrap.contains(e.target)) closeMenu(); });
     document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !pop.hidden) closeMenu(); });
+  })();
+  // ---------- "Môj profil": the person's own display name and phone ----------
+  // The e-mail is shown but cannot be changed here (Recepcia / the owner do that in Tím). The server checks everything again (op profilesave).
+  (function(){
+    var ov = document.getElementById('profileOverlay'), nm = document.getElementById('pf-name'), ph = document.getElementById('pf-phone'),
+        em = document.getElementById('pf-email'), err = document.getElementById('pf-err'), sv = document.getElementById('profileSave'), busy = false;
+    function close(){ ov.hidden = true; }
+    document.getElementById('profileBtn').addEventListener('click', function(){
+      var t = trainerById(currentTrainerId); if(!t) return;
+      nm.value = t.name; ph.value = t.phone || ''; em.value = t.email || ''; err.textContent = ''; busy = false; sv.disabled = false;
+      ov.hidden = false; nm.focus();
+    });
+    document.getElementById('profileClose').addEventListener('click', close);
+    ov.addEventListener('click', function(e){ if(e.target === ov) close(); });
+    document.addEventListener('keydown', function(e){ if(e.key === 'Escape' && !ov.hidden) close(); });
+    sv.addEventListener('click', function(){
+      if(busy) return;
+      var t = trainerById(currentTrainerId); if(!t) return;
+      var name = nm.value.replace(/\s+/g, ' ').trim(), phone = ph.value.trim();
+      function bad(m){ err.textContent = m; }
+      if(!name) return bad('Zadajte meno.');
+      if(/^[=+\-@]/.test(name)) return bad('Meno nesmie začínať znakom = + - @.');
+      if(phone && !/^[0-9+()\/\-\s]{3,30}$/.test(phone)) return bad('Neplatný telefón.');
+      if(trainers.some(function(x){ return x.id !== t.id && x.name.trim().toLowerCase() === name.toLowerCase(); })) return bad('Meno „' + name + '“ už existuje.');
+      if(name === t.name && phone === (t.phone || '')){ close(); return; }   // nothing changed
+      busy = true; sv.disabled = true; err.textContent = '';
+      safePost({op:'profilesave', name:name, phone:phone}).then(function(d){
+        busy = false; sv.disabled = false;
+        if(d && d.ok){ close(); toast('Profil uložený.'); loadFromBackend({}); return; }   // the reload brings the new name to every screen
+        if(d && d.error === 'bad_op') return bad('Táto funkcia ešte nie je na serveri dostupná. Skúste to neskôr.');
+        if(d && d.error === 'bad_token') return bad('Prihlásenie vypršalo. Obnovte stránku a prihláste sa znova.');
+        bad(d && d.message ? d.message : 'Spojenie zlyhalo. Skúste to znova.');
+      });
+    });
   })();
   // ---------- Recepcia: shifts at the reception desk ----------
   // Separate from the trainings on purpose (own server tab "Reception", own ops: shifts / shiftsave / recflag), so none of the
