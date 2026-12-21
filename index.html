@@ -77,10 +77,10 @@
   .app > #view-team, .app > #view-reports{ width:100%; max-width:1600px; margin-inline:auto; }
 
   .topbar{ position:relative; display:flex; align-items:center; gap:16px; flex-wrap:wrap; }   /* logo and tabs stay on the left, the buttons group on the right, also when they wrap */
-  /* Christmas snow (21. 12. - 4. 1. only): a canvas BEHIND the header, it never takes a click and never covers anything; the drift lies in the empty gap under the header */
-  #snowCv{ position:absolute; left:0; top:0; width:100%; z-index:-1; pointer-events:none; }
+  /* Christmas snow (21. 12. - 4. 1. only): a canvas over the header that never takes a click (pointer-events none, below the account menu, dialogs and the sticky calendar bar); the drift lies in the empty gap under the header, so no button is ever covered by it */
+  #snowCv{ position:absolute; left:0; top:0; width:100%; z-index:2; pointer-events:none; }
   #snowCv[hidden], #xmasLine[hidden], #xmasBtn[hidden]{ display:none; }
-  #xmasLine{ text-align:center; font-size:13px; font-weight:600; color:var(--ink-dim); }
+  #xmasLine{ text-align:center; font-size:14px; font-weight:700; color:var(--accent); }
   .top-right{ display:flex; align-items:center; gap:10px 16px; flex-wrap:wrap; justify-content:flex-end; margin-left:auto; }   /* Prihlásený ako, Obnoviť, Môj kalendár, Návod, Účet: always together on the right */
   .brand{ display:flex; align-items:center; gap:10px; }
   .brand-mark{ height:34px; padding:5px 8px; border-radius:8px; background:#fff; display:flex; align-items:center; justify-content:center; flex:none; }
@@ -964,7 +964,7 @@
     </div>
     </div>
   </div>
-  <div id="xmasLine" hidden>Šťastné a veselé a všetko dobré v novom roku!</div>
+  <div id="xmasLine" hidden>🎄 Šťastné a veselé a všetko dobré do nového roku! ❄️🎁</div>
 
   <div class="notice" id="roleBanner"></div>
   <div class="confirm-strip" id="confirmStrip" hidden></div>
@@ -4881,7 +4881,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-12-21-launch-97', serverBuild = '?';
+  var PAGE_BUILD = '2026-12-21-launch-98', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
@@ -7701,7 +7701,7 @@
 
 <script>
 /* Christmas snow, 21. 12. 2026 - 4. 1. 2027 only. Page only: no data, no server. A separate script on purpose: if anything here fails, the app is unaffected.
-   Flakes fall BEHIND the header (canvas z-index -1, pointer-events none) and settle in the empty gap under it, so nothing is ever covered. The maximum drift height grows
+   Small flakes fall over the header (canvas pointer-events none: a tap always reaches the button underneath) and settle in the empty gap under it, so the drift never covers anything. The maximum drift height grows
    with the date (21. 12. almost nothing, 24. 12. full), and while the page stays open the drift grows a little. Each person can switch it off in the Účet menu (kept in this browser). */
 (function(){
   try{
@@ -7713,13 +7713,13 @@
     try{ on = localStorage.getItem('rozpis_xmas') !== '0'; }catch(e){}
     var reduce = !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches);
     var days = Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(2026, 11, 21)) / 864e5);
-    var CAP = Math.min(9, 1.5 + Math.min(3, days) * 2.5);
+    var CAP = Math.min(9, 3.5 + Math.min(3, days) * 1.8);
     var W = 0, H = 0, cols = 0, pile = [], flakes = [], raf = 0, last = 0, frame = 0, col = {};
     function colors(){
       var cs = getComputedStyle(document.documentElement), m = (getComputedStyle(document.body).backgroundColor.match(/\d+/g) || [255,255,255]);
       var dark = (m[0]*299 + m[1]*587 + m[2]*114) / 1000 < 110;
-      col.f = dark ? 'rgba(235,242,245,.7)' : (cs.getPropertyValue('--ink-faint').trim() || '#8B958F');
-      col.a = dark ? 1 : .5;
+      col.f = dark ? 'rgb(235,242,245)' : (cs.getPropertyValue('--ink-faint').trim() || '#8B958F');
+      col.a = dark ? .85 : .6;
       col.p = dark ? 'rgba(235,242,245,.9)' : (cs.getPropertyValue('--surface').trim() || '#fff');
       col.b = dark ? 'rgba(235,242,245,0)' : (cs.getPropertyValue('--border').trim() || '#DAE0DC');
     }
@@ -7728,7 +7728,8 @@
       if(!w || !h) return;
       var n = Math.ceil(w / STEP);
       W = w; H = h; cv.style.height = h + 'px'; cv.width = Math.round(w*dpr); cv.height = Math.round(h*dpr); ctx.setTransform(dpr,0,0,dpr,0,0);
-      if(n !== cols){ cols = n; pile = []; for(var i = 0; i < cols; i++) pile.push(CAP * 0.6 * (0.8 + 0.2*Math.sin(i*0.13)*Math.cos(i*0.047))); }
+      if(n !== cols){ cols = n; pile = []; for(var i = 0; i < cols; i++) pile.push(CAP * 0.7 * (0.8 + 0.2*Math.sin(i*0.13)*Math.cos(i*0.047))); }
+      if(reduce && !flakes.length) for(var q = 0; q < Math.round(w/14); q++) flakes.push({x:Math.random()*w, y:Math.random()*(h - EXTRA), r:1.3+Math.random()*1.5, ph:0, amp:0});   // reduced motion: a still sprinkle instead of falling snow
       colors(); draw();
     }
     function settle(x){
@@ -7739,7 +7740,7 @@
       for(i = cols-2; i >= 0; i--) if(pile[i] - pile[i+1] > 0.6){ t = (pile[i] - pile[i+1] - 0.6)/2; pile[i] -= t; pile[i+1] += t; }
     }
     function tick(dt){
-      if(flakes.length < 90 && Math.random() < dt * 2.2 * (W/700)) flakes.push({x:Math.random()*W, y:-4, r:1+Math.random()*1.6, vy:14+Math.random()*18, ph:Math.random()*6.28, amp:6+Math.random()*10});
+      if(flakes.length < 90 && Math.random() < dt * 4 * Math.max(0.7, W/700)) flakes.push({x:Math.random()*W, y:-4, r:1.3+Math.random()*1.5, vy:14+Math.random()*18, ph:Math.random()*6.28, amp:6+Math.random()*10});
       for(var i = flakes.length-1; i >= 0; i--){
         var f = flakes[i]; f.y += f.vy*dt; f.ph += dt*1.5;
         var x = f.x + Math.sin(f.ph)*f.amp, c = Math.max(0, Math.min(cols-1, Math.round(x/STEP)));
