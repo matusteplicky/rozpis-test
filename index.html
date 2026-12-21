@@ -4881,7 +4881,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-12-21-launch-98', serverBuild = '?';
+  var PAGE_BUILD = '2026-12-21-launch-99', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
@@ -7718,10 +7718,9 @@
     function colors(){
       var cs = getComputedStyle(document.documentElement), m = (getComputedStyle(document.body).backgroundColor.match(/\d+/g) || [255,255,255]);
       var dark = (m[0]*299 + m[1]*587 + m[2]*114) / 1000 < 110;
-      col.f = dark ? 'rgb(235,242,245)' : (cs.getPropertyValue('--ink-faint').trim() || '#8B958F');
-      col.a = dark ? .85 : .6;
-      col.p = dark ? 'rgba(235,242,245,.9)' : (cs.getPropertyValue('--surface').trim() || '#fff');
-      col.b = dark ? 'rgba(235,242,245,0)' : (cs.getPropertyValue('--border').trim() || '#DAE0DC');
+      col.f = '#FFFFFF'; col.a = 1; col.fs = dark ? '' : 'rgba(105,150,165,.7)';   // pure white flakes; on the light theme a thin cool outline keeps them visible
+      col.p = '#FFFFFF';
+      col.b = dark ? 'rgba(255,255,255,0)' : 'rgba(105,150,165,.7)';
     }
     function size(){
       var dpr = window.devicePixelRatio || 1, w = bar.clientWidth, h = bar.clientHeight + EXTRA;
@@ -7750,8 +7749,8 @@
     function draw(){
       if(!W) return;
       ctx.clearRect(0, 0, W, H);
-      ctx.globalAlpha = col.a; ctx.fillStyle = col.f;
-      for(var i = 0; i < flakes.length; i++){ var f = flakes[i]; ctx.beginPath(); ctx.arc(f.x + Math.sin(f.ph)*f.amp, f.y, f.r, 0, 6.283); ctx.fill(); }
+      ctx.globalAlpha = col.a; ctx.fillStyle = col.f; ctx.strokeStyle = col.fs || 'rgba(0,0,0,0)'; ctx.lineWidth = .8;
+      for(var i = 0; i < flakes.length; i++){ var f = flakes[i]; ctx.beginPath(); ctx.arc(f.x + Math.sin(f.ph)*f.amp, f.y, f.r, 0, 6.283); ctx.fill(); if(col.fs) ctx.stroke(); }
       ctx.globalAlpha = 1; ctx.beginPath(); ctx.moveTo(0, H);
       for(i = 0; i < cols; i++) ctx.lineTo(i*STEP, H - pile[i]);
       ctx.lineTo(W, H); ctx.closePath(); ctx.fillStyle = col.p; ctx.fill(); ctx.strokeStyle = col.b; ctx.lineWidth = 1; ctx.stroke();
