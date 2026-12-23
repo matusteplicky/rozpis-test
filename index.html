@@ -4881,7 +4881,7 @@
   }
   var syncCtls = [], pollCtl = null, pollAborted = false;
   // Which page and which server code are running: hover over "Obnoviť". (The server's build is also what its web address shows when opened.)
-  var PAGE_BUILD = '2026-12-21-launch-100', serverBuild = '?';
+  var PAGE_BUILD = '2026-12-23-launch-101', serverBuild = '?';
   function setBuildInfo(b){ serverBuild = String(b).slice(0, 40); var rb = document.getElementById('refreshBtn'); if(rb) rb.title = 'Obnoviť údaje · stránka ' + PAGE_BUILD + ' · server ' + serverBuild; }
   function post(body){
     // text/plain keeps this a "simple" cross-origin request (no preflight), which Apps Script web apps accept
@@ -6210,7 +6210,10 @@
   function recCanWrite(){ return !READ_ONLY && !!me && (recIsAdmin() || !!me.reception); }
   function recEnded(sh){ return new Date(sh.date + 'T' + sh.end + ':00') <= new Date(); }
   function recLocked(sh){ return sh.date < TODAY; }   // a shift can be changed until the end of its own day; later only recepcia / owner
-  function recCanEdit(sh){ return recCanWrite() && (recIsAdmin() || !recLocked(sh)); }   // anybody on the desk may change an unfinished shift (also somebody else's); a finished one only recepcia / owner
+  function recCanEdit(sh){ return recCanWrite() && (recIsAdmin() || !recLocked(sh)); }
+  // a finished shift (up to SH_EXTEND_DAYS old, the same number as SHIFT_EXTEND_DAYS on the server) can still be made LONGER by the desk: the gym sometimes closes later
+  var SH_EXTEND_DAYS = 7;
+  function recCanExtend(sh){ return recCanWrite() && !recIsAdmin() && recLocked(sh) && sh.date >= addDays(TODAY, -SH_EXTEND_DAYS); }   // anybody on the desk may change an unfinished shift (also somebody else's); a finished one only recepcia / owner
   // a person's colour with "Farba podľa osoby": the one chosen in Tím (Team column deskColor), else worked out from the person's own id,
   // so it does not change when somebody else joins or leaves the desk
   function recOwnColor(pid){
@@ -7023,14 +7026,19 @@
     var sh = rec.shifts.filter(function(s){ return s.id === id; })[0]; if(!sh) return;
     if(sh._tmp){ toast('Smena sa ešte ukladá…'); return; }
     shEditing = sh;
-    var f = shRefs(), canEdit = recCanEdit(sh);
-    document.getElementById('shiftTitle').textContent = canEdit ? 'Upraviť smenu' : 'Smena';
+    var f = shRefs(), canEdit = recCanEdit(sh), ext = !canEdit && recCanExtend(sh);
+    document.getElementById('shiftTitle').textContent = canEdit ? 'Upraviť smenu' : ext ? 'Predĺžiť smenu' : 'Smena';
     document.getElementById('shiftCancel').textContent = 'Zavrieť';   // "Zrušiť" here could be read as cancelling the shift
     var meta = document.getElementById('shiftMeta'); meta.hidden = false;
     meta.textContent = (sh.createdBy ? 'Zapísal(a) ' + sh.createdBy : '') + (sh.lastEditedBy && sh.lastEditedBy !== sh.createdBy ? ' · upravil(a) ' + sh.lastEditedBy : '') + (recEnded(sh) ? ' · skončená' : '');
     shFillPeople(sh.personId, false);
     f.date.value = sh.date; f.start.value = sh.start; f.end.value = sh.end; f.notes.value = sh.notes; f.until.value = ''; f.kind.value = sh.kind === 'support' ? 'support' : 'primary'; f.tbc.checked = !!sh.tbc; shColor = sh.color || '';
-    shSetMode(canEdit, true); shUpdateLen(); shScope(sh, canEdit); shiftOverlay.hidden = false;
+    shSetMode(canEdit, true); shUpdateLen(); shScope(sh, canEdit);
+    if(ext){   // finished shift: only the end time can change (later), nothing else, no delete
+      f.end.disabled = false; document.getElementById('shiftSave').hidden = false;
+      var xn = document.getElementById('shiftNote'); xn.hidden = false; xn.textContent = 'Skončenú smenu možno už len predĺžiť (najviac ' + SH_EXTEND_DAYS + ' dní spätne): zmeňte čas konca a uložte.';
+    }
+    shiftOverlay.hidden = false;
     if(sh.open && canEdit && rec.people.some(function(p){ return p.id === me.id; })){   // one tap: "I take this one"
       var take = document.createElement('button'); take.className = 'btn btn-primary'; take.type = 'button'; take.textContent = 'Zapísať sa na túto smenu';
       take.addEventListener('click', function(){ f.person.value = me.id; document.getElementById('shiftSave').click(); });
@@ -7121,6 +7129,7 @@
     if(!/^\d{4}-\d{2}-\d{2}$/.test(date)){ toast('Zadajte dátum.'); return; }
     if(!a || !b){ toast('Zadajte čas od – do.'); return; }
     var dur = toMin(b) - toMin(a); if(dur < 15){ toast('Koniec musí byť aspoň 15 minút po začiatku.'); return; }
+    if(shEditing && !recCanEdit(shEditing) && recCanExtend(shEditing) && toMin(b) <= toMin(shEditing.end)){ toast('Skončenú smenu možno len predĺžiť: koniec musí byť neskôr ako doteraz (' + shEditing.end + ').', 5000); return; }
     var weeks = shEditing ? 0 : shWeeks();
     if(!shEditing && f.until.value){
       if(weeks < 1){ toast('Opakovanie musí končiť aspoň o týždeň po prvej smene.', 5000); return; }
